@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en" class="portal-student">
 <head>
@@ -19,9 +18,10 @@
     <section class="login-card">
 
       <div class="login-heading">
+        <div class="brand-mark">W</div>
         <span>WHERE IS MY BUS</span>
         <h1>Student Login</h1>
-        <p>Sign in to view your bus route and travel updates.</p>
+        <p>Sign in to view your bus route, track live bus location, and set your pickup point.</p>
       </div>
 
       <form id="loginForm">
@@ -54,6 +54,13 @@
         </button>
 
       </form>
+
+      <div class="demo-login">
+        Demo login: <strong>student</strong> / <strong>student123</strong>
+      </div>
+      <div class="login-back-row">
+        <a href="index.html" class="back-portal-link">← Back to Portal Selector</a>
+      </div>
 
     </section>
   </div>
@@ -110,8 +117,7 @@
     <!-- MAIN CONTENT -->
     <main class="main-content">
 
-      <!-- STUDENT PAGE -->
-      <section id="studentPage" class="hidden">
+      <section id="studentPage">
 
         <!-- SIDEBAR -->
         <aside id="studentSidebar" class="student-sidebar">
@@ -162,7 +168,7 @@
 
               <div>
                 <b>College Transit</b>
-                <small>Your daily commute</small>
+                <small>Real-time GPS tracking</small>
               </div>
             </div>
 
@@ -184,7 +190,7 @@
 
 
         <!-- HOME SECTION -->
-        <section id="homeSection" class="content-section">
+        <section id="homeSection" class="content-section page-active">
 
           <div class="welcome-row">
 
@@ -222,7 +228,7 @@
                   <h2>Your route details</h2>
 
                   <p class="muted">
-                    Choose a route from the Route section to see its information here.
+                    Choose a route from the Route Finder section to see its information here.
                   </p>
                 </div>
 
@@ -243,9 +249,14 @@
 
               </div>
 
-              <a class="text-link" href="#routeSection">
-                Find a bus <span>→</span>
-              </a>
+              <div class="home-route-actions">
+                <a class="text-link" href="#routeSection" data-go-section="routeSection">
+                  Find a bus <span>→</span>
+                </a>
+                <a class="text-link hidden" id="openLiveMapLink" href="#liveMapSection" data-go-section="liveMapSection">
+                  Track on Live Map <span>→</span>
+                </a>
+              </div>
 
             </section>
 
@@ -310,17 +321,17 @@
           <div class="section-heading">
 
             <div>
-              <p class="eyebrow">LIVE MAP</p>
-              <h1>Explore your bus route</h1>
+              <p class="eyebrow">LIVE MAP &amp; BUS TRACKER</p>
+              <h1>Track your bus in real time</h1>
 
               <p class="muted">
-                View the selected route and its stops on the map.
+                View your selected route, stops, and live GPS location shared by the driver.
               </p>
             </div>
 
-            <span class="pill green-pill">
+            <span class="pill green-pill" id="liveSectionBadge">
               <span class="live-dot"></span>
-              Map view
+              Live Tracking
             </span>
 
           </div>
@@ -331,21 +342,75 @@
             <div class="panel-heading">
 
               <div>
-                <h2>Route map</h2>
+                <h2>Live Bus Location</h2>
 
-                <p class="muted">
-                  The highlighted line shows the selected bus route.
+                <p class="muted" id="liveMapSubtitle">
+                  Select a bus in Route Finder or enter a Bus ID below to subscribe to live GPS updates.
                 </p>
               </div>
 
-              <span class="pill blue-pill">Route view</span>
+              <span class="tracker-pill offline" id="liveBusPill">Offline</span>
 
+            </div>
+
+            <!-- LIVE BUS TRACKER CONTROLS -->
+            <div class="live-tracker-bar">
+              <form id="trackBusForm" class="live-tracker-controls">
+                <input
+                  id="liveBusIdInput"
+                  type="text"
+                  placeholder="Enter Bus ID (e.g. MP-04-HE-1001)"
+                  autocomplete="off"
+                >
+                <button id="trackBusBtn" class="btn primary" type="submit">
+                  Track Bus
+                </button>
+                <button id="toggleStudentGpsBtn" class="btn violet-btn" type="button">
+                  📍 Share My Location
+                </button>
+                <button id="recenterBusBtn" class="btn light" type="button">
+                  Re-center
+                </button>
+                <label class="follow-toggle">
+                  <input id="followBusToggle" type="checkbox" checked>
+                  <span>Follow bus</span>
+                </label>
+              </form>
+
+              <div id="studentActiveBusChips" class="live-active-buses hidden"></div>
+
+              <p class="live-tracker-msg" id="liveBusMessage">
+                Enter a Bus ID or select a route to start live GPS tracking.
+              </p>
+
+              <div class="live-telemetry-row">
+                <div class="telemetry-chip">
+                  <small>Last Update</small>
+                  <b id="liveBusAge">--</b>
+                </div>
+                <div class="telemetry-chip">
+                  <small>GPS Accuracy</small>
+                  <b id="liveBusAccuracy">--</b>
+                </div>
+                <div class="telemetry-chip">
+                  <small>Speed</small>
+                  <b id="liveBusSpeed">--</b>
+                </div>
+                <div class="telemetry-chip purple-highlight">
+                  <small>Distance to Bus (Google Maps)</small>
+                  <b id="busStudentDistance">--</b>
+                </div>
+                <div class="telemetry-chip">
+                  <small>My Live Location</small>
+                  <b id="studentGpsStatus">Off</b>
+                </div>
+              </div>
             </div>
 
             <div id="studentMap" class="map"></div>
 
             <p class="map-note">
-              For privacy, other students' pickup locations are not displayed.
+              Red line: Bus route · Purple line: Live road route &amp; distance from Bus to your location. Other students' pickup locations remain private.
             </p>
 
           </section>
@@ -363,7 +428,7 @@
               <h1>Find your bus</h1>
 
               <p class="muted">
-                Search by city, area, stop name or landmark.
+                Search by city, area, stop name, landmark, or bus number.
               </p>
             </div>
 
@@ -383,7 +448,7 @@
 
               <input
                 id="routeSearch"
-                placeholder="Try Sehore, Bhopal or a stop name"
+                placeholder="Try Berasia, Fanda, Sehore, MP-04-HE-1001 or a stop name"
               >
 
               <button id="clearSearch" class="btn light" type="button">
@@ -427,6 +492,10 @@
                 <div id="pickupMap" class="map pickup-map"></div>
 
                 <div class="map-actions">
+
+                  <button id="snapMyGpsBtn" class="btn light" type="button">
+                    📍 Snap to my GPS
+                  </button>
 
                   <button id="resetPinBtn" class="btn light" type="button">
                     Reset pin
@@ -483,7 +552,7 @@
 
 
                 <div id="myPickup" class="my-pickup muted">
-                  You have not submitted a pickup point.
+                  Select a bus above and click on the map to set your pickup point.
                 </div>
 
               </form>
@@ -554,166 +623,11 @@
       </section>
 
 
-      <!-- DRIVER PAGE: KEPT FOR EXISTING JAVASCRIPT -->
-      <section id="driverPage" class="hidden">
-
-        <div class="page-heading">
-
-          <div>
-            <p class="eyebrow">DRIVER PORTAL</p>
-            <h1>Route control</h1>
-
-            <p class="muted">
-              See pickup requests for your assigned route and send route-specific notices.
-            </p>
-          </div>
-
-          <span class="pill green-pill">Driver account</span>
-
-        </div>
-
-
-        <div class="driver-grid">
-
-          <section class="panel">
-
-            <div class="panel-heading">
-
-              <div>
-                <h2 id="driverRouteTitle">Your route</h2>
-
-                <p class="muted">
-                  Only pickup points assigned to your route are displayed.
-                </p>
-              </div>
-
-            </div>
-
-            <div id="driverMap" class="map driver-map"></div>
-
-            <div id="driverRouteInfo" class="driver-route-info"></div>
-
-          </section>
-
-
-          <div class="stack">
-
-            <!-- PICKUP REQUESTS -->
-            <section class="panel">
-
-              <div class="panel-heading">
-
-                <div>
-                  <h2>Pickup requests</h2>
-                  <p class="muted">Private to this route's driver</p>
-                </div>
-
-                <span id="pickupCount" class="count-badge">0</span>
-
-              </div>
-
-              <div id="driverPickups" class="pickup-list"></div>
-
-            </section>
-
-
-            <!-- SEND NOTICE -->
-            <section class="panel">
-
-              <h2>Send route notice</h2>
-
-              <p class="muted">
-                Only students on your assigned route will see this message.
-              </p>
-
-              <form id="noticeForm" class="form-stack">
-
-                <label>
-                  Notice title
-
-                  <input
-                    id="noticeTitle"
-                    required
-                    maxlength="80"
-                    placeholder="e.g. Bus delayed by 10 minutes"
-                  >
-                </label>
-
-
-                <label>
-                  Message
-
-                  <textarea
-                    id="noticeBody"
-                    rows="3"
-                    required
-                    maxlength="500"
-                    placeholder="Write an update for your students"
-                  ></textarea>
-                </label>
-
-
-                <button class="btn primary" type="submit">
-                  Send notice
-                </button>
-
-                <p id="noticeFeedback" class="form-message" role="status"></p>
-
-              </form>
-
-            </section>
-
-
-            <!-- MANAGEMENT NOTICES -->
-            <section class="panel">
-
-              <div class="panel-heading">
-
-                <div>
-                  <h2>Management announcements</h2>
-
-                  <p class="muted">
-                    Official updates from college management for your route.
-                  </p>
-                </div>
-
-              </div>
-
-              <div id="driverManagementNotices" class="notice-list">
-                <p class="empty">No management announcements yet.</p>
-              </div>
-
-            </section>
-
-
-            <!-- SENT NOTICES -->
-            <section class="panel">
-
-              <div class="panel-heading">
-                <div>
-                  <h2>Sent notices</h2>
-                </div>
-              </div>
-
-              <div id="driverNotices" class="notice-list"></div>
-
-            </section>
-
-          </div>
-
-        </div>
-
-      </section>
-
-
       <!-- FOOTER -->
       <footer>
         Where Is My Bus
         <span>•</span>
         College transit portal
-        <span class="footer-note">
-          Map data © OpenStreetMap contributors.
-        </span>
       </footer>
 
     </main>
@@ -722,149 +636,19 @@
 
 
   <!-- SCRIPTS -->
+  <script src="config.js?v=3"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
   <script src="firebase.js"></script>
   <script src="cloud-sync.js"></script>
   <script src="data.js"></script>
+  <script src="route-directions.js"></script>
+  <script src="live-map.js"></script>
   <script src="student.js"></script>
-
-
-  <!-- SIDEBAR AND STUDENT NAVIGATION -->
-  <script>
-    document.addEventListener("DOMContentLoaded", function () {
-
-      const sidebar = document.getElementById("studentSidebar");
-      const overlay = document.getElementById("sidebarOverlay");
-      const toggle = document.getElementById("sidebarToggle");
-      const closeButton = document.getElementById("sidebarClose");
-      const logoutButton = document.getElementById("sidebarLogoutBtn");
-
-      const navLinks = document.querySelectorAll(
-        "#studentSidebar .nav-link"
-      );
-
-      const sections = document.querySelectorAll(
-        "#studentPage .content-section"
-      );
-
-      if (!sidebar || !overlay || !toggle || !closeButton) {
-        return;
-      }
-
-
-      function openSidebar() {
-        sidebar.classList.add("sidebar-open");
-        overlay.classList.add("overlay-visible");
-        document.body.classList.add("sidebar-active");
-
-        toggle.setAttribute("aria-expanded", "true");
-      }
-
-
-      function closeSidebar() {
-        sidebar.classList.remove("sidebar-open");
-        overlay.classList.remove("overlay-visible");
-        document.body.classList.remove("sidebar-active");
-
-        toggle.setAttribute("aria-expanded", "false");
-      }
-
-
-      function showSection(sectionId) {
-
-        const selectedSection = document.getElementById(sectionId);
-
-        if (!selectedSection || !selectedSection.classList.contains("content-section")) {
-          return;
-        }
-
-        sections.forEach(function (section) {
-          section.style.display = "none";
-          section.classList.remove("page-active");
-        });
-
-        selectedSection.style.display = "block";
-        selectedSection.classList.add("page-active");
-
-        navLinks.forEach(function (link) {
-          link.classList.toggle(
-            "active",
-            link.dataset.section === sectionId
-          );
-        });
-
-        closeSidebar();
-      }
-
-
-      toggle.addEventListener("click", openSidebar);
-
-      closeButton.addEventListener("click", closeSidebar);
-
-      overlay.addEventListener("click", closeSidebar);
-
-
-      navLinks.forEach(function (link) {
-
-        link.addEventListener("click", function (event) {
-
-          event.preventDefault();
-
-          const sectionId = link.dataset.section;
-
-          if (sectionId) {
-            showSection(sectionId);
-            history.replaceState(null, "", "#" + sectionId);
-          }
-
-        });
-
-      });
-
-
-      const brandLink = document.querySelector(".brand");
-
-      if (brandLink) {
-        brandLink.addEventListener("click", function (event) {
-          event.preventDefault();
-          showSection("homeSection");
-          history.replaceState(null, "", "#homeSection");
-        });
-      }
-
-
-      if (logoutButton) {
-        logoutButton.addEventListener("click", function () {
-          document.getElementById("logoutBtn").click();
-        });
-      }
-
-
-      const profileLogout = document.getElementById("profileLogoutBtn");
-
-      if (profileLogout) {
-        profileLogout.addEventListener("click", function () {
-          document.getElementById("logoutBtn").click();
-        });
-      }
-
-
-      document.addEventListener("keydown", function (event) {
-        if (event.key === "Escape") {
-          closeSidebar();
-        }
-      });
-
-
-      // Show Home when the student page first becomes visible.
-      showSection("homeSection");
-
-    });
-  </script>
 
 </body>
 </html>

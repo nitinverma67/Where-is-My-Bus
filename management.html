@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bus Management Portal</title>
+  <title>Bus Management Portal | Where Is My Bus</title>
   <link rel="stylesheet" href="management.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
@@ -15,24 +15,31 @@
       <div class="brand-mark">W</div>
       <p class="eyebrow">WHERE IS MY BUS</p>
       <h1>Management Login</h1>
-      <p class="muted">Sign in to manage college bus information.</p>
+      <p class="muted">Sign in to manage college buses, routes, alerts, and live fleet tracking.</p>
 
       <form id="loginForm">
         <div class="field">
           <label for="managerUsername">Username</label>
-          <input id="managerUsername" required autocomplete="username">
+          <input id="managerUsername" required autocomplete="username" placeholder="Enter username">
         </div>
 
         <div class="field">
           <label for="managerPassword">Password</label>
-          <input id="managerPassword" type="password" required autocomplete="current-password">
+          <input id="managerPassword" type="password" required autocomplete="current-password" placeholder="Enter password">
         </div>
 
         <button class="primary-btn full-btn" type="submit">
           Login to dashboard
         </button>
-        <p id="loginError" class="login-error"></p>
+        <p id="loginError" class="login-error" role="alert"></p>
       </form>
+
+      <div class="demo-login">
+        Demo login: <strong>admin</strong> / <strong>admin123</strong>
+      </div>
+      <div class="login-back-row">
+        <a href="index.html" class="back-portal-link">← Back to Portal Selector</a>
+      </div>
     </div>
   </section>
 
@@ -147,7 +154,12 @@
           </section>
 
           <section class="panel">
-            <h2>Recent management alerts</h2>
+            <div class="panel-heading">
+              <h2>Recent management alerts</h2>
+              <button class="text-btn" type="button" data-go="alertsPage">
+                Publish alert ↗
+              </button>
+            </div>
             <div id="noticeList"></div>
           </section>
         </div>
@@ -156,7 +168,11 @@
 
       <!-- ALERTS PAGE -->
       <section id="alertsPage" class="page-view">
-        <div class="page-heading"><p class="eyebrow">COMMUNICATION</p><h1>Alerts & Notices</h1><p class="muted">Publish updates for students and drivers.</p></div>
+        <div class="page-heading">
+          <p class="eyebrow">COMMUNICATION</p>
+          <h1>Alerts &amp; Notices</h1>
+          <p class="muted">Publish updates for students and drivers.</p>
+        </div>
         <section class="panel">
           <h2>Send message or alert</h2>
           <p class="muted">
@@ -206,7 +222,7 @@
       <section id="busesPage" class="page-view">
         <div class="page-heading">
           <p class="eyebrow">FLEET MANAGEMENT</p>
-          <h1>Buses & Drivers</h1>
+          <h1>Buses &amp; Drivers</h1>
           <p class="muted">Update bus details and assigned drivers.</p>
         </div>
 
@@ -216,7 +232,7 @@
           <div class="field selector-field">
             <label for="busSelector">Select bus</label>
             <select id="busSelector">
-              <option value>Select a bus</option>
+              <option value="">Select a bus</option>
             </select>
           </div>
 
@@ -264,6 +280,8 @@
               </button>
             </div>
           </form>
+
+          <p id="busFeedback" class="status hidden"></p>
         </section>
       </section>
 
@@ -271,7 +289,7 @@
       <section id="routesPage" class="page-view">
         <div class="page-heading">
           <p class="eyebrow">ROUTE MANAGEMENT</p>
-          <h1>Routes & Stops</h1>
+          <h1>Routes &amp; Stops</h1>
           <p class="muted">Edit route details, schedules, assigned buses and stops.</p>
         </div>
 
@@ -284,7 +302,7 @@
           <div class="field selector-field">
             <label for="routeSelector">Select route</label>
             <select id="routeSelector">
-              <option value>Select a route</option>
+              <option value="">Select a route</option>
             </select>
           </div>
         </section>
@@ -347,6 +365,8 @@
               </button>
             </div>
           </form>
+
+          <p id="routeFeedback" class="status hidden"></p>
         </section>
       </section>
 
@@ -355,10 +375,23 @@
         <div class="page-heading">
           <p class="eyebrow">REAL-TIME TRACKING</p>
           <h1>Live Map</h1>
-          <p class="muted">View current bus locations and routes.</p>
+          <p class="muted">View live GPS positions shared by active buses on the fleet.</p>
         </div>
 
         <section class="panel map-panel">
+          <div class="live-fleet-bar">
+            <div class="fleet-summary-row">
+              <div>
+                <span class="fleet-pill live" id="liveFleetPill">0 Active Buses</span>
+                <span class="fleet-summary-note" id="liveFleetStatus">Listening for live bus GPS broadcasts...</span>
+              </div>
+              <button id="fitAllBusesBtn" class="secondary-btn" type="button">
+                Fit All Buses
+              </button>
+            </div>
+            <div id="liveBusChips" class="fleet-bus-chips"></div>
+          </div>
+
           <div id="managementMap" class="management-map"></div>
         </section>
       </section>
@@ -367,7 +400,7 @@
       <section id="profilePage" class="page-view">
         <div class="page-heading">
           <p class="eyebrow">ACCOUNT</p>
-          <h1>Profile & Settings</h1>
+          <h1>Profile &amp; Settings</h1>
           <p class="muted">Account details, backups and sign out.</p>
         </div>
 
@@ -381,7 +414,7 @@
         </section>
 
         <section class="panel">
-          <h2>Data storage & backup</h2>
+          <h2>Data storage &amp; backup</h2>
           <p class="muted">
             Export a backup before clearing browser data or moving to another device.
           </p>
@@ -416,15 +449,17 @@
     </main>
   </div>
 
+  <script src="config.js?v=3"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-  <!-- KEEP THESE CONNECTIONS -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="firebase.js"></script>
   <script src="cloud-sync.js"></script>
   <script src="data.js"></script>
   <script src="route-directions.js"></script>
+  <script src="live-map.js"></script>
   <script src="management.js"></script>
   <script src="management-navigation.js"></script>
   <script src="management-live-map.js"></script>

@@ -1,11 +1,4 @@
-/* Navigation only.
-   Your existing management.js continues to handle:
-   - Login
-   - Bus and driver data
-   - Route editing
-   - Alerts
-   - Firebase and cloud sync
-*/
+/* Navigation for Management Portal */
 
 (() => {
   const app = document.getElementById("managementApp");
@@ -30,7 +23,6 @@
 
   function showPage(pageId) {
     const selectedPage = pages.find(page => page.id === pageId);
-
     if (!selectedPage) return;
 
     pages.forEach(page => {
@@ -49,10 +41,13 @@
         ?.textContent.trim();
 
       if (managerName) {
-        document.getElementById("profileManagerName").textContent =
-          managerName;
+        document.getElementById("profileManagerName").textContent = managerName;
       }
     }
+
+    window.dispatchEvent(new CustomEvent("wimb:management-page", {
+      detail: { pageId }
+    }));
 
     window.scrollTo({
       top: 0,
@@ -60,7 +55,8 @@
     });
   }
 
-  // Open and close menu
+  window.showManagementPage = showPage;
+
   toggle?.addEventListener("click", () => {
     if (menu?.classList.contains("open")) {
       closeMenu();
@@ -69,35 +65,27 @@
     }
   });
 
-  document.getElementById("menuClose")?.addEventListener(
-    "click",
-    closeMenu
-  );
-
+  document.getElementById("menuClose")?.addEventListener("click", closeMenu);
   backdrop?.addEventListener("click", closeMenu);
 
-  // Switch pages
   items.forEach(item => {
     item.addEventListener("click", () => {
       showPage(item.dataset.page);
     });
   });
 
-  // Dashboard shortcut buttons
   document.querySelectorAll("[data-go]").forEach(button => {
     button.addEventListener("click", () => {
       showPage(button.dataset.go);
     });
   });
 
-  // Close menu with Escape key
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") {
       closeMenu();
     }
   });
 
-  // Show home page after successful login
   if (app) {
     const observer = new MutationObserver(() => {
       if (!app.classList.contains("hidden")) {

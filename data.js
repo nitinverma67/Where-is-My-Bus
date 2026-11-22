@@ -1,4 +1,25 @@
+window.APP_CONFIG = window.APP_CONFIG || { googleMapsApiKey: "" };
 window.APP_DATA = {
+  "drivers": [
+    { "id": "drv-1", "username": "driver", "password": "driver123", "name": "Rajesh Sharma", "phone": "+91 98260 10001", "assignedBusId": "bus-1", "assignedRouteId": "route-1" },
+    { "id": "drv-2", "username": "driver2", "password": "driver123", "name": "Mukesh Verma", "phone": "+91 98260 10002", "assignedBusId": "bus-2", "assignedRouteId": "route-2" },
+    { "id": "drv-3", "username": "driver3", "password": "driver123", "name": "Suresh Patel", "phone": "+91 98260 10003", "assignedBusId": "bus-3", "assignedRouteId": "route-3" },
+    { "id": "drv-4", "username": "driver4", "password": "driver123", "name": "Dinesh Yadav", "phone": "+91 98260 10004", "assignedBusId": "bus-4", "assignedRouteId": "route-4" },
+    { "id": "drv-5", "username": "driver5", "password": "driver123", "name": "Ramesh Tiwari", "phone": "+91 98260 10005", "assignedBusId": "bus-5", "assignedRouteId": "route-5" },
+    { "id": "drv-6", "username": "driver6", "password": "driver123", "name": "Mahesh Chauhan", "phone": "+91 98260 10006", "assignedBusId": "bus-6", "assignedRouteId": "route-6" },
+    { "id": "drv-7", "username": "driver7", "password": "driver123", "name": "Anil Rathore", "phone": "+91 98260 10007", "assignedBusId": "bus-7", "assignedRouteId": "route-7" },
+    { "id": "drv-8", "username": "driver8", "password": "driver123", "name": "Vijay Sen", "phone": "+91 98260 10008", "assignedBusId": "bus-8", "assignedRouteId": "route-8" },
+    { "id": "drv-9", "username": "driver9", "password": "driver123", "name": "Manoj Dubey", "phone": "+91 98260 10009", "assignedBusId": "bus-9", "assignedRouteId": "route-9" },
+    { "id": "drv-10", "username": "driver10", "password": "driver123", "name": "Prakash Joshi", "phone": "+91 98260 10010", "assignedBusId": "bus-10", "assignedRouteId": "route-10" },
+    { "id": "drv-11", "username": "driver11", "password": "driver123", "name": "Kailash Meena", "phone": "+91 98260 10011", "assignedBusId": "bus-11", "assignedRouteId": "route-11" },
+    { "id": "drv-12", "username": "driver12", "password": "driver123", "name": "Harish Thakur", "phone": "+91 98260 10012", "assignedBusId": "bus-12", "assignedRouteId": "route-12" },
+    { "id": "drv-13", "username": "driver13", "password": "driver123", "name": "Deepak Sahu", "phone": "+91 98260 10013", "assignedBusId": "bus-13", "assignedRouteId": "route-13" },
+    { "id": "drv-14", "username": "driver14", "password": "driver123", "name": "Ashok Malviya", "phone": "+91 98260 10014", "assignedBusId": "bus-14", "assignedRouteId": "route-14" },
+    { "id": "drv-15", "username": "driver15", "password": "driver123", "name": "Kamlesh Rajput", "phone": "+91 98260 10015", "assignedBusId": "bus-15", "assignedRouteId": "" },
+    { "id": "drv-16", "username": "driver16", "password": "driver123", "name": "SantoshLodhi", "phone": "+91 98260 10016", "assignedBusId": "bus-16", "assignedRouteId": "" },
+    { "id": "drv-17", "username": "driver17", "password": "driver123", "name": "Naresh Kushwaha", "phone": "+91 98260 10017", "assignedBusId": "bus-17", "assignedRouteId": "" },
+    { "id": "drv-18", "username": "driver18", "password": "driver123", "name": "Gopal Ahirwar", "phone": "+91 98260 10018", "assignedBusId": "bus-18", "assignedRouteId": "" }
+  ],
   "buses": [
     {
       "id": "bus-1",
@@ -259,16 +280,16 @@ window.APP_DATA = {
       "capacity": 52,
       "model": "Tata Starbus Ultra BS6",
       "assignedDriverId": "drv-15",
-      "assignedRouteId": "route-15",
-      "status": "on_route",
+      "assignedRouteId": "",
+      "status": "available",
       "currentLat": 23.315872581694972,
       "currentLng": 77.42557406525691,
-      "currentSpeed": 44,
+      "currentSpeed": 0,
       "heading": 345,
       "lastUpdated": "2026-09-19T12:17:24.348Z",
       "delayMinutes": 0,
       "currentStopIndex": 5,
-      "isTrackingActive": true,
+      "isTrackingActive": false,
       "fuelLevelPercent": 89
     },
     {
@@ -277,16 +298,16 @@ window.APP_DATA = {
       "capacity": 52,
       "model": "Ashok Leyland Sunshine",
       "assignedDriverId": "drv-16",
-      "assignedRouteId": "route-16",
-      "status": "on_route",
+      "assignedRouteId": "",
+      "status": "available",
       "currentLat": 23.316470844430995,
       "currentLng": 77.42347084443098,
-      "currentSpeed": 46,
+      "currentSpeed": 0,
       "heading": 45,
       "lastUpdated": "2026-09-19T12:17:24.348Z",
       "delayMinutes": 0,
       "currentStopIndex": 8,
-      "isTrackingActive": true,
+      "isTrackingActive": false,
       "fuelLevelPercent": 90
     },
     {
@@ -295,16 +316,16 @@ window.APP_DATA = {
       "capacity": 52,
       "model": "Tata Starbus Ultra BS6",
       "assignedDriverId": "drv-17",
-      "assignedRouteId": "route-17",
-      "status": "on_route",
+      "assignedRouteId": "",
+      "status": "available",
       "currentLat": 23.31235359255765,
       "currentLng": 77.41935359255763,
-      "currentSpeed": 48,
+      "currentSpeed": 0,
       "heading": 45,
       "lastUpdated": "2026-09-19T12:17:24.348Z",
       "delayMinutes": 0,
       "currentStopIndex": 5,
-      "isTrackingActive": true,
+      "isTrackingActive": false,
       "fuelLevelPercent": 91
     },
     {
@@ -313,16 +334,16 @@ window.APP_DATA = {
       "capacity": 52,
       "model": "Ashok Leyland Sunshine",
       "assignedDriverId": "drv-18",
-      "assignedRouteId": "route-18",
-      "status": "on_route",
+      "assignedRouteId": "",
+      "status": "available",
       "currentLat": 23.331494628499836,
       "currentLng": 77.41299917361536,
-      "currentSpeed": 43,
+      "currentSpeed": 0,
       "heading": 189,
       "lastUpdated": "2026-09-19T12:17:24.348Z",
       "delayMinutes": 0,
       "currentStopIndex": 7,
-      "isTrackingActive": true,
+      "isTrackingActive": false,
       "fuelLevelPercent": 92
     }
   ],
@@ -334,60 +355,12 @@ window.APP_DATA = {
       "startPoint": "Vidisha (Bunti nagar)",
       "destination": "College Campus",
       "stops": [
-        {
-          "id": "stp-1-1",
-          "name": "Vidisha (Bunti nagar)",
-          "landmark": "Bunti Nagar Square",
-          "lat": 23.532,
-          "lng": 77.811,
-          "scheduledTime": "06:40 AM",
-          "sequenceOrder": 1
-        },
-        {
-          "id": "stp-1-2",
-          "name": "Neemtal",
-          "landmark": "Near Neemtal Garden",
-          "lat": 23.527,
-          "lng": 77.818,
-          "scheduledTime": "06:50 AM",
-          "sequenceOrder": 2
-        },
-        {
-          "id": "stp-1-3",
-          "name": "Idgaha Chouraha",
-          "landmark": "Idgah Circle",
-          "lat": 23.518,
-          "lng": 77.812,
-          "scheduledTime": "06:55 AM",
-          "sequenceOrder": 3
-        },
-        {
-          "id": "stp-1-4",
-          "name": "Bhanpur",
-          "landmark": "Bhanpur Bypass",
-          "lat": 23.31,
-          "lng": 77.442,
-          "scheduledTime": "08:10 AM",
-          "sequenceOrder": 4
-        },
-        {
-          "id": "stp-1-5",
-          "name": "Karond",
-          "landmark": "Karond Chouraha",
-          "lat": 23.301,
-          "lng": 77.408,
-          "scheduledTime": "08:20 AM",
-          "sequenceOrder": 5
-        },
-        {
-          "id": "stp-1-6",
-          "name": "College",
-          "landmark": "College Main Campus Gate",
-          "lat": 23.318,
-          "lng": 77.425,
-          "scheduledTime": "08:25 AM",
-          "sequenceOrder": 6
-        }
+        { "id": "stp-1-1", "name": "Vidisha (Bunti nagar)", "landmark": "Bunti Nagar Square", "lat": 23.532, "lng": 77.811, "scheduledTime": "06:40 AM", "sequenceOrder": 1 },
+        { "id": "stp-1-2", "name": "Neemtal", "landmark": "Near Neemtal Garden", "lat": 23.527, "lng": 77.818, "scheduledTime": "06:50 AM", "sequenceOrder": 2 },
+        { "id": "stp-1-3", "name": "Idgaha Chouraha", "landmark": "Idgah Circle", "lat": 23.518, "lng": 77.812, "scheduledTime": "06:55 AM", "sequenceOrder": 3 },
+        { "id": "stp-1-4", "name": "Bhanpur", "landmark": "Bhanpur Bypass", "lat": 23.31, "lng": 77.442, "scheduledTime": "08:10 AM", "sequenceOrder": 4 },
+        { "id": "stp-1-5", "name": "Karond", "landmark": "Karond Chouraha", "lat": 23.301, "lng": 77.408, "scheduledTime": "08:20 AM", "sequenceOrder": 5 },
+        { "id": "stp-1-6", "name": "College", "landmark": "College Main Campus Gate", "lat": 23.318, "lng": 77.425, "scheduledTime": "08:25 AM", "sequenceOrder": 6 }
       ],
       "scheduledStartTime": "06:40 AM",
       "scheduledArrivalTime": "08:25 AM",
@@ -401,96 +374,16 @@ window.APP_DATA = {
       "startPoint": "Sehore (Tahsheel chouraha)",
       "destination": "College Campus",
       "stops": [
-        {
-          "id": "stp-2-1",
-          "name": "Sehore (Tahsheel chouraha)",
-          "landmark": "Tehsil Square",
-          "lat": 23.198,
-          "lng": 77.078,
-          "scheduledTime": "06:55 AM",
-          "sequenceOrder": 1
-        },
-        {
-          "id": "stp-2-2",
-          "name": "Sehore bus stand",
-          "landmark": "Bus Terminus",
-          "lat": 23.203,
-          "lng": 77.085,
-          "scheduledTime": "07:05 AM",
-          "sequenceOrder": 2
-        },
-        {
-          "id": "stp-2-3",
-          "name": "Bhopal naka",
-          "landmark": "Highway Naka",
-          "lat": 23.209,
-          "lng": 77.098,
-          "scheduledTime": "07:10 AM",
-          "sequenceOrder": 3
-        },
-        {
-          "id": "stp-2-4",
-          "name": "Bairagarh",
-          "landmark": "Main Market",
-          "lat": 23.271,
-          "lng": 77.332,
-          "scheduledTime": "07:40 AM",
-          "sequenceOrder": 4
-        },
-        {
-          "id": "stp-2-5",
-          "name": "Lalghati",
-          "landmark": "Lalghati Chouraha",
-          "lat": 23.284,
-          "lng": 77.375,
-          "scheduledTime": "07:48 AM",
-          "sequenceOrder": 5
-        },
-        {
-          "id": "stp-2-6",
-          "name": "Data Colony",
-          "landmark": "Data Colony Gate",
-          "lat": 23.289,
-          "lng": 77.382,
-          "scheduledTime": "07:53 AM",
-          "sequenceOrder": 6
-        },
-        {
-          "id": "stp-2-7",
-          "name": "Asharambapu chouraha",
-          "landmark": "Circle Point",
-          "lat": 23.292,
-          "lng": 77.391,
-          "scheduledTime": "07:55 AM",
-          "sequenceOrder": 7
-        },
-        {
-          "id": "stp-2-8",
-          "name": "Sanjay Nagar",
-          "landmark": "Sanjay Nagar Crossing",
-          "lat": 23.296,
-          "lng": 77.401,
-          "scheduledTime": "08:00 AM",
-          "sequenceOrder": 8
-        },
-        {
-          "id": "stp-2-9",
-          "name": "Karond",
-          "landmark": "Karond Chouraha",
-          "lat": 23.301,
-          "lng": 77.408,
-          "scheduledTime": "08:20 AM",
-          "sequenceOrder": 9
-        },
-        {
-          "id": "stp-2-10",
-          "name": "College",
-          "landmark": "College Main Campus Gate",
-          "lat": 23.318,
-          "lng": 77.425,
-          "scheduledTime": "08:25 AM",
-          "sequenceOrder": 10
-        }
+        { "id": "stp-2-1", "name": "Sehore (Tahsheel chouraha)", "landmark": "Tehsil Square", "lat": 23.198, "lng": 77.078, "scheduledTime": "06:55 AM", "sequenceOrder": 1 },
+        { "id": "stp-2-2", "name": "Sehore bus stand", "landmark": "Bus Terminus", "lat": 23.203, "lng": 77.085, "scheduledTime": "07:05 AM", "sequenceOrder": 2 },
+        { "id": "stp-2-3", "name": "Bhopal naka", "landmark": "Highway Naka", "lat": 23.209, "lng": 77.098, "scheduledTime": "07:10 AM", "sequenceOrder": 3 },
+        { "id": "stp-2-4", "name": "Bairagarh", "landmark": "Main Market", "lat": 23.271, "lng": 77.332, "scheduledTime": "07:40 AM", "sequenceOrder": 4 },
+        { "id": "stp-2-5", "name": "Lalghati", "landmark": "Lalghati Chouraha", "lat": 23.284, "lng": 77.375, "scheduledTime": "07:48 AM", "sequenceOrder": 5 },
+        { "id": "stp-2-6", "name": "Data Colony", "landmark": "Data Colony Gate", "lat": 23.289, "lng": 77.382, "scheduledTime": "07:53 AM", "sequenceOrder": 6 },
+        { "id": "stp-2-7", "name": "Asharambapu chouraha", "landmark": "Circle Point", "lat": 23.292, "lng": 77.391, "scheduledTime": "07:55 AM", "sequenceOrder": 7 },
+        { "id": "stp-2-8", "name": "Sanjay Nagar", "landmark": "Sanjay Nagar Crossing", "lat": 23.296, "lng": 77.401, "scheduledTime": "08:00 AM", "sequenceOrder": 8 },
+        { "id": "stp-2-9", "name": "Karond", "landmark": "Karond Chouraha", "lat": 23.301, "lng": 77.408, "scheduledTime": "08:20 AM", "sequenceOrder": 9 },
+        { "id": "stp-2-10", "name": "College", "landmark": "College Main Campus Gate", "lat": 23.318, "lng": 77.425, "scheduledTime": "08:25 AM", "sequenceOrder": 10 }
       ],
       "scheduledStartTime": "06:55 AM",
       "scheduledArrivalTime": "08:25 AM",
@@ -504,105 +397,17 @@ window.APP_DATA = {
       "startPoint": "Obedullahganj",
       "destination": "College Campus",
       "stops": [
-        {
-          "id": "stp-3-1",
-          "name": "Obedullahganj",
-          "landmark": "Bus Station",
-          "lat": 22.992,
-          "lng": 77.653,
-          "scheduledTime": "06:45 AM",
-          "sequenceOrder": 1
-        },
-        {
-          "id": "stp-3-2",
-          "name": "Mandideep",
-          "landmark": "Mandideep Square",
-          "lat": 23.064,
-          "lng": 77.525,
-          "scheduledTime": "07:00 AM",
-          "sequenceOrder": 2
-        },
-        {
-          "id": "stp-3-3",
-          "name": "11 Mile",
-          "landmark": "11 Mile Crossing",
-          "lat": 23.125,
-          "lng": 77.498,
-          "scheduledTime": "07:05 AM",
-          "sequenceOrder": 3
-        },
-        {
-          "id": "stp-3-4",
-          "name": "Bangrasiya",
-          "landmark": "CRPF Gate",
-          "lat": 23.148,
-          "lng": 77.485,
-          "scheduledTime": "07:11 AM",
-          "sequenceOrder": 4
-        },
-        {
-          "id": "stp-3-5",
-          "name": "Misrod",
-          "landmark": "Misrod Police Station",
-          "lat": 23.178,
-          "lng": 77.469,
-          "scheduledTime": "07:20 AM",
-          "sequenceOrder": 5
-        },
-        {
-          "id": "stp-3-6",
-          "name": "Asima Mall",
-          "landmark": "Mall Frontage",
-          "lat": 23.193,
-          "lng": 77.458,
-          "scheduledTime": "07:23 AM",
-          "sequenceOrder": 6
-        },
-        {
-          "id": "stp-3-7",
-          "name": "Narayan Nagar",
-          "landmark": "Narayan Nagar Stand",
-          "lat": 23.208,
-          "lng": 77.449,
-          "scheduledTime": "07:26 AM",
-          "sequenceOrder": 7
-        },
-        {
-          "id": "stp-3-8",
-          "name": "Habibganj Naka",
-          "landmark": "Near Underpass",
-          "lat": 23.22,
-          "lng": 77.441,
-          "scheduledTime": "07:31 AM",
-          "sequenceOrder": 8
-        },
-        {
-          "id": "stp-3-9",
-          "name": "Mansarover Complex",
-          "landmark": "Commercial Arcade",
-          "lat": 23.231,
-          "lng": 77.435,
-          "scheduledTime": "07:34 AM",
-          "sequenceOrder": 9
-        },
-        {
-          "id": "stp-3-10",
-          "name": "Board Office Chouraha",
-          "landmark": "Ambedkar Statue",
-          "lat": 23.236,
-          "lng": 77.431,
-          "scheduledTime": "07:36 AM",
-          "sequenceOrder": 10
-        },
-        {
-          "id": "stp-3-11",
-          "name": "College",
-          "landmark": "College Main Campus Gate",
-          "lat": 23.318,
-          "lng": 77.425,
-          "scheduledTime": "08:25 AM",
-          "sequenceOrder": 11
-        }
+        { "id": "stp-3-1", "name": "Obedullahganj", "landmark": "Bus Station", "lat": 22.992, "lng": 77.653, "scheduledTime": "06:45 AM", "sequenceOrder": 1 },
+        { "id": "stp-3-2", "name": "Mandideep", "landmark": "Mandideep Square", "lat": 23.064, "lng": 77.525, "scheduledTime": "07:00 AM", "sequenceOrder": 2 },
+        { "id": "stp-3-3", "name": "11 Mile", "landmark": "11 Mile Crossing", "lat": 23.125, "lng": 77.498, "scheduledTime": "07:05 AM", "sequenceOrder": 3 },
+        { "id": "stp-3-4", "name": "Bangrasiya", "landmark": "CRPF Gate", "lat": 23.148, "lng": 77.485, "scheduledTime": "07:11 AM", "sequenceOrder": 4 },
+        { "id": "stp-3-5", "name": "Misrod", "landmark": "Misrod Police Station", "lat": 23.178, "lng": 77.469, "scheduledTime": "07:20 AM", "sequenceOrder": 5 },
+        { "id": "stp-3-6", "name": "Asima Mall", "landmark": "Mall Frontage", "lat": 23.193, "lng": 77.458, "scheduledTime": "07:23 AM", "sequenceOrder": 6 },
+        { "id": "stp-3-7", "name": "Narayan Nagar", "landmark": "Narayan Nagar Stand", "lat": 23.208, "lng": 77.449, "scheduledTime": "07:26 AM", "sequenceOrder": 7 },
+        { "id": "stp-3-8", "name": "Habibganj Naka", "landmark": "Near Underpass", "lat": 23.22, "lng": 77.441, "scheduledTime": "07:31 AM", "sequenceOrder": 8 },
+        { "id": "stp-3-9", "name": "Mansarover Complex", "landmark": "Commercial Arcade", "lat": 23.231, "lng": 77.435, "scheduledTime": "07:34 AM", "sequenceOrder": 9 },
+        { "id": "stp-3-10", "name": "Board Office Chouraha", "landmark": "Ambedkar Statue", "lat": 23.236, "lng": 77.431, "scheduledTime": "07:36 AM", "sequenceOrder": 10 },
+        { "id": "stp-3-11", "name": "College", "landmark": "College Main Campus Gate", "lat": 23.318, "lng": 77.425, "scheduledTime": "08:25 AM", "sequenceOrder": 11 }
       ],
       "scheduledStartTime": "06:45 AM",
       "scheduledArrivalTime": "08:25 AM",
@@ -616,96 +421,16 @@ window.APP_DATA = {
       "startPoint": "Capital Petrolpump",
       "destination": "College Campus",
       "stops": [
-        {
-          "id": "stp-4-1",
-          "name": "Capital Petrolpump",
-          "landmark": "Near Capital Pump",
-          "lat": 23.242,
-          "lng": 77.418,
-          "scheduledTime": "07:50 AM",
-          "sequenceOrder": 1
-        },
-        {
-          "id": "stp-4-2",
-          "name": "Zinci",
-          "landmark": "Zinci Compound",
-          "lat": 23.246,
-          "lng": 77.414,
-          "scheduledTime": "07:52 AM",
-          "sequenceOrder": 2
-        },
-        {
-          "id": "stp-4-3",
-          "name": "Jahagirabad",
-          "landmark": "Police Station Turn",
-          "lat": 23.249,
-          "lng": 77.411,
-          "scheduledTime": "07:53 AM",
-          "sequenceOrder": 3
-        },
-        {
-          "id": "stp-4-4",
-          "name": "Lily Talkies",
-          "landmark": "Lily Square",
-          "lat": 23.252,
-          "lng": 77.409,
-          "scheduledTime": "07:55 AM",
-          "sequenceOrder": 4
-        },
-        {
-          "id": "stp-4-5",
-          "name": "Lady Hospital",
-          "landmark": "Sultania Hospital Gate",
-          "lat": 23.255,
-          "lng": 77.406,
-          "scheduledTime": "07:56 AM",
-          "sequenceOrder": 5
-        },
-        {
-          "id": "stp-4-6",
-          "name": "Bharat Talkies",
-          "landmark": "Cinema Crossing",
-          "lat": 23.259,
-          "lng": 77.411,
-          "scheduledTime": "07:58 AM",
-          "sequenceOrder": 6
-        },
-        {
-          "id": "stp-4-7",
-          "name": "Bus stand",
-          "landmark": "Old Bus Stand",
-          "lat": 23.264,
-          "lng": 77.414,
-          "scheduledTime": "08:01 AM",
-          "sequenceOrder": 7
-        },
-        {
-          "id": "stp-4-8",
-          "name": "Chhola Ganesh Mandir",
-          "landmark": "Temple Gate",
-          "lat": 23.275,
-          "lng": 77.416,
-          "scheduledTime": "08:04 AM",
-          "sequenceOrder": 8
-        },
-        {
-          "id": "stp-4-9",
-          "name": "New sabji mandi",
-          "landmark": "Mandi Gate",
-          "lat": 23.288,
-          "lng": 77.412,
-          "scheduledTime": "08:08 AM",
-          "sequenceOrder": 9
-        },
-        {
-          "id": "stp-4-10",
-          "name": "College",
-          "landmark": "College Main Campus Gate",
-          "lat": 23.318,
-          "lng": 77.425,
-          "scheduledTime": "08:25 AM",
-          "sequenceOrder": 10
-        }
+        { "id": "stp-4-1", "name": "Capital Petrolpump", "landmark": "Near Capital Pump", "lat": 23.242, "lng": 77.418, "scheduledTime": "07:50 AM", "sequenceOrder": 1 },
+        { "id": "stp-4-2", "name": "Zinci", "landmark": "Zinci Compound", "lat": 23.246, "lng": 77.414, "scheduledTime": "07:52 AM", "sequenceOrder": 2 },
+        { "id": "stp-4-3", "name": "Jahagirabad", "landmark": "Police Station Turn", "lat": 23.249, "lng": 77.411, "scheduledTime": "07:53 AM", "sequenceOrder": 3 },
+        { "id": "stp-4-4", "name": "Lily Talkies", "landmark": "Lily Square", "lat": 23.252, "lng": 77.409, "scheduledTime": "07:55 AM", "sequenceOrder": 4 },
+        { "id": "stp-4-5", "name": "Lady Hospital", "landmark": "Sultania Hospital Gate", "lat": 23.255, "lng": 77.406, "scheduledTime": "07:56 AM", "sequenceOrder": 5 },
+        { "id": "stp-4-6", "name": "Bharat Talkies", "landmark": "Cinema Crossing", "lat": 23.259, "lng": 77.411, "scheduledTime": "07:58 AM", "sequenceOrder": 6 },
+        { "id": "stp-4-7", "name": "Bus stand", "landmark": "Old Bus Stand", "lat": 23.264, "lng": 77.414, "scheduledTime": "08:01 AM", "sequenceOrder": 7 },
+        { "id": "stp-4-8", "name": "Chhola Ganesh Mandir", "landmark": "Temple Gate", "lat": 23.275, "lng": 77.416, "scheduledTime": "08:04 AM", "sequenceOrder": 8 },
+        { "id": "stp-4-9", "name": "New sabji mandi", "landmark": "Mandi Gate", "lat": 23.288, "lng": 77.412, "scheduledTime": "08:08 AM", "sequenceOrder": 9 },
+        { "id": "stp-4-10", "name": "College", "landmark": "College Main Campus Gate", "lat": 23.318, "lng": 77.425, "scheduledTime": "08:25 AM", "sequenceOrder": 10 }
       ],
       "scheduledStartTime": "07:50 AM",
       "scheduledArrivalTime": "08:25 AM",
@@ -719,114 +444,18 @@ window.APP_DATA = {
       "startPoint": "Nayapura",
       "destination": "College Campus",
       "stops": [
-        {
-          "id": "stp-5-1",
-          "name": "Nayapura",
-          "landmark": "Nayapura Stand",
-          "lat": 23.161,
-          "lng": 77.421,
-          "scheduledTime": "07:30 AM",
-          "sequenceOrder": 1
-        },
-        {
-          "id": "stp-5-2",
-          "name": "Banjari",
-          "landmark": "Banjari Square",
-          "lat": 23.172,
-          "lng": 77.42,
-          "scheduledTime": "07:33 AM",
-          "sequenceOrder": 2
-        },
-        {
-          "id": "stp-5-3",
-          "name": "Sarvdharam",
-          "landmark": "Sarvdharam Bridge",
-          "lat": 23.181,
-          "lng": 77.419,
-          "scheduledTime": "07:36 AM",
-          "sequenceOrder": 3
-        },
-        {
-          "id": "stp-5-4",
-          "name": "Chunabhatti",
-          "landmark": "Chunabhatti Square",
-          "lat": 23.195,
-          "lng": 77.417,
-          "scheduledTime": "07:40 AM",
-          "sequenceOrder": 4
-        },
-        {
-          "id": "stp-5-5",
-          "name": "Kolar guest house",
-          "landmark": "Guest House Turn",
-          "lat": 23.208,
-          "lng": 77.415,
-          "scheduledTime": "07:44 AM",
-          "sequenceOrder": 5
-        },
-        {
-          "id": "stp-5-6",
-          "name": "Mata Mandir",
-          "landmark": "Mata Mandir Roundabout",
-          "lat": 23.224,
-          "lng": 77.406,
-          "scheduledTime": "07:49 AM",
-          "sequenceOrder": 6
-        },
-        {
-          "id": "stp-5-7",
-          "name": "Roshanpura Chouraha",
-          "landmark": "Apex Bank Crossing",
-          "lat": 23.237,
-          "lng": 77.399,
-          "scheduledTime": "07:54 AM",
-          "sequenceOrder": 7
-        },
-        {
-          "id": "stp-5-8",
-          "name": "Polytechniq",
-          "landmark": "Polytechnic Square",
-          "lat": 23.242,
-          "lng": 77.395,
-          "scheduledTime": "07:56 AM",
-          "sequenceOrder": 8
-        },
-        {
-          "id": "stp-5-9",
-          "name": "Kamla Park",
-          "landmark": "Upper Lake Gate",
-          "lat": 23.248,
-          "lng": 77.391,
-          "scheduledTime": "07:58 AM",
-          "sequenceOrder": 9
-        },
-        {
-          "id": "stp-5-10",
-          "name": "Moti Masjid",
-          "landmark": "Mosque Front",
-          "lat": 23.256,
-          "lng": 77.398,
-          "scheduledTime": "08:00 AM",
-          "sequenceOrder": 10
-        },
-        {
-          "id": "stp-5-11",
-          "name": "Royal Market",
-          "landmark": "Royal Market Gate",
-          "lat": 23.263,
-          "lng": 77.392,
-          "scheduledTime": "08:03 AM",
-          "sequenceOrder": 11
-        },
-        {
-          "id": "stp-5-12",
-          "name": "College",
-          "landmark": "College Main Campus Gate",
-          "lat": 23.318,
-          "lng": 77.425,
-          "scheduledTime": "08:25 AM",
-          "sequenceOrder": 12
-        }
+        { "id": "stp-5-1", "name": "Nayapura", "landmark": "Nayapura Stand", "lat": 23.161, "lng": 77.421, "scheduledTime": "07:30 AM", "sequenceOrder": 1 },
+        { "id": "stp-5-2", "name": "Banjari", "landmark": "Banjari Square", "lat": 23.172, "lng": 77.42, "scheduledTime": "07:33 AM", "sequenceOrder": 2 },
+        { "id": "stp-5-3", "name": "Sarvdharam", "landmark": "Sarvdharam Bridge", "lat": 23.181, "lng": 77.419, "scheduledTime": "07:36 AM", "sequenceOrder": 3 },
+        { "id": "stp-5-4", "name": "Chunabhatti", "landmark": "Chunabhatti Square", "lat": 23.195, "lng": 77.417, "scheduledTime": "07:40 AM", "sequenceOrder": 4 },
+        { "id": "stp-5-5", "name": "Kolar guest house", "landmark": "Guest House Turn", "lat": 23.208, "lng": 77.415, "scheduledTime": "07:44 AM", "sequenceOrder": 5 },
+        { "id": "stp-5-6", "name": "Mata Mandir", "landmark": "Mata Mandir Roundabout", "lat": 23.224, "lng": 77.406, "scheduledTime": "07:49 AM", "sequenceOrder": 6 },
+        { "id": "stp-5-7", "name": "Roshanpura Chouraha", "landmark": "Apex Bank Crossing", "lat": 23.237, "lng": 77.399, "scheduledTime": "07:54 AM", "sequenceOrder": 7 },
+        { "id": "stp-5-8", "name": "Polytechniq", "landmark": "Polytechnic Square", "lat": 23.242, "lng": 77.395, "scheduledTime": "07:56 AM", "sequenceOrder": 8 },
+        { "id": "stp-5-9", "name": "Kamla Park", "landmark": "Upper Lake Gate", "lat": 23.248, "lng": 77.391, "scheduledTime": "07:58 AM", "sequenceOrder": 9 },
+        { "id": "stp-5-10", "name": "Moti Masjid", "landmark": "Mosque Front", "lat": 23.256, "lng": 77.398, "scheduledTime": "08:00 AM", "sequenceOrder": 10 },
+        { "id": "stp-5-11", "name": "Royal Market", "landmark": "Royal Market Gate", "lat": 23.263, "lng": 77.392, "scheduledTime": "08:03 AM", "sequenceOrder": 11 },
+        { "id": "stp-5-12", "name": "College", "landmark": "College Main Campus Gate", "lat": 23.318, "lng": 77.425, "scheduledTime": "08:25 AM", "sequenceOrder": 12 }
       ],
       "scheduledStartTime": "07:30 AM",
       "scheduledArrivalTime": "08:25 AM",
@@ -840,78 +469,14 @@ window.APP_DATA = {
       "startPoint": "MANIT",
       "destination": "College Campus",
       "stops": [
-        {
-          "id": "stp-6-1",
-          "name": "MANIT",
-          "landmark": "MANIT Gate 1",
-          "lat": 23.216,
-          "lng": 77.407,
-          "scheduledTime": "07:45 AM",
-          "sequenceOrder": 1
-        },
-        {
-          "id": "stp-6-2",
-          "name": "Vaishali Chouraha",
-          "landmark": "Vaishali Square",
-          "lat": 23.219,
-          "lng": 77.401,
-          "scheduledTime": "07:47 AM",
-          "sequenceOrder": 2
-        },
-        {
-          "id": "stp-6-3",
-          "name": "Nehru Nagar",
-          "landmark": "Nehru Nagar Square",
-          "lat": 23.215,
-          "lng": 77.389,
-          "scheduledTime": "07:50 AM",
-          "sequenceOrder": 3
-        },
-        {
-          "id": "stp-6-4",
-          "name": "PNT",
-          "landmark": "PNT Chouraha",
-          "lat": 23.221,
-          "lng": 77.385,
-          "scheduledTime": "07:53 AM",
-          "sequenceOrder": 4
-        },
-        {
-          "id": "stp-6-5",
-          "name": "Depo Chouraha",
-          "landmark": "Bus Depot Turn",
-          "lat": 23.228,
-          "lng": 77.388,
-          "scheduledTime": "07:55 AM",
-          "sequenceOrder": 5
-        },
-        {
-          "id": "stp-6-6",
-          "name": "Bhadbhada",
-          "landmark": "Bhadbhada Road",
-          "lat": 23.218,
-          "lng": 77.375,
-          "scheduledTime": "07:57 AM",
-          "sequenceOrder": 6
-        },
-        {
-          "id": "stp-6-7",
-          "name": "Jawahar Chowk",
-          "landmark": "Jawahar Chowk Depot",
-          "lat": 23.233,
-          "lng": 77.392,
-          "scheduledTime": "08:00 AM",
-          "sequenceOrder": 7
-        },
-        {
-          "id": "stp-6-8",
-          "name": "College",
-          "landmark": "College Main Campus Gate",
-          "lat": 23.318,
-          "lng": 77.425,
-          "scheduledTime": "08:25 AM",
-          "sequenceOrder": 8
-        }
+        { "id": "stp-6-1", "name": "MANIT", "landmark": "MANIT Gate 1", "lat": 23.216, "lng": 77.407, "scheduledTime": "07:45 AM", "sequenceOrder": 1 },
+        { "id": "stp-6-2", "name": "Vaishali Chouraha", "landmark": "Vaishali Square", "lat": 23.219, "lng": 77.401, "scheduledTime": "07:47 AM", "sequenceOrder": 2 },
+        { "id": "stp-6-3", "name": "Nehru Nagar", "landmark": "Nehru Nagar Square", "lat": 23.215, "lng": 77.389, "scheduledTime": "07:50 AM", "sequenceOrder": 3 },
+        { "id": "stp-6-4", "name": "PNT", "landmark": "PNT Chouraha", "lat": 23.221, "lng": 77.385, "scheduledTime": "07:53 AM", "sequenceOrder": 4 },
+        { "id": "stp-6-5", "name": "Depo Chouraha", "landmark": "Bus Depot Turn", "lat": 23.228, "lng": 77.388, "scheduledTime": "07:55 AM", "sequenceOrder": 5 },
+        { "id": "stp-6-6", "name": "Bhadbhada", "landmark": "Bhadbhada Road", "lat": 23.218, "lng": 77.375, "scheduledTime": "07:57 AM", "sequenceOrder": 6 },
+        { "id": "stp-6-7", "name": "Jawahar Chowk", "landmark": "Jawahar Chowk Depot", "lat": 23.233, "lng": 77.392, "scheduledTime": "08:00 AM", "sequenceOrder": 7 },
+        { "id": "stp-6-8", "name": "College", "landmark": "College Main Campus Gate", "lat": 23.318, "lng": 77.425, "scheduledTime": "08:25 AM", "sequenceOrder": 8 }
       ],
       "scheduledStartTime": "07:45 AM",
       "scheduledArrivalTime": "08:25 AM",
@@ -925,123 +490,19 @@ window.APP_DATA = {
       "startPoint": "dana pani",
       "destination": "College Campus",
       "stops": [
-        {
-          "id": "stp-7-1",
-          "name": "dana pani",
-          "landmark": "Dana Pani Restaurant",
-          "lat": 23.205,
-          "lng": 77.448,
-          "scheduledTime": "07:40 AM",
-          "sequenceOrder": 1
-        },
-        {
-          "id": "stp-7-2",
-          "name": "12 No",
-          "landmark": "12 Number Stop",
-          "lat": 23.211,
-          "lng": 77.442,
-          "scheduledTime": "07:42 AM",
-          "sequenceOrder": 2
-        },
-        {
-          "id": "stp-7-3",
-          "name": "Sai Board",
-          "landmark": "Sai Board Square",
-          "lat": 23.216,
-          "lng": 77.439,
-          "scheduledTime": "07:44 AM",
-          "sequenceOrder": 3
-        },
-        {
-          "id": "stp-7-4",
-          "name": "10 1/2 No",
-          "landmark": "10.5 Stop",
-          "lat": 23.219,
-          "lng": 77.437,
-          "scheduledTime": "07:46 AM",
-          "sequenceOrder": 4
-        },
-        {
-          "id": "stp-7-5",
-          "name": "10 No.",
-          "landmark": "10 Number Market",
-          "lat": 23.222,
-          "lng": 77.435,
-          "scheduledTime": "07:48 AM",
-          "sequenceOrder": 5
-        },
-        {
-          "id": "stp-7-6",
-          "name": "Narmada hospital",
-          "landmark": "Hospital Crossing",
-          "lat": 23.226,
-          "lng": 77.438,
-          "scheduledTime": "07:51 AM",
-          "sequenceOrder": 6
-        },
-        {
-          "id": "stp-7-7",
-          "name": "HabibGanj Station",
-          "landmark": "Rani Kamlapati Station Gate",
-          "lat": 23.228,
-          "lng": 77.441,
-          "scheduledTime": "07:52 AM",
-          "sequenceOrder": 7
-        },
-        {
-          "id": "stp-7-8",
-          "name": "Mansarovar",
-          "landmark": "Mansarovar Complex",
-          "lat": 23.231,
-          "lng": 77.435,
-          "scheduledTime": "07:54 AM",
-          "sequenceOrder": 8
-        },
-        {
-          "id": "stp-7-9",
-          "name": "Sargam Talkies",
-          "landmark": "Sargam Cinema Zone 2",
-          "lat": 23.234,
-          "lng": 77.433,
-          "scheduledTime": "07:56 AM",
-          "sequenceOrder": 9
-        },
-        {
-          "id": "stp-7-10",
-          "name": "Pragati Petrolpump",
-          "landmark": "Pragati Pump",
-          "lat": 23.235,
-          "lng": 77.432,
-          "scheduledTime": "07:57 AM",
-          "sequenceOrder": 10
-        },
-        {
-          "id": "stp-7-11",
-          "name": "Board office Chouraha",
-          "landmark": "Board Office Square",
-          "lat": 23.236,
-          "lng": 77.431,
-          "scheduledTime": "07:58 AM",
-          "sequenceOrder": 11
-        },
-        {
-          "id": "stp-7-12",
-          "name": "Chetak Bridge",
-          "landmark": "Chetak Bridge Incline",
-          "lat": 23.242,
-          "lng": 77.436,
-          "scheduledTime": "08:01 AM",
-          "sequenceOrder": 12
-        },
-        {
-          "id": "stp-7-13",
-          "name": "College",
-          "landmark": "College Main Campus Gate",
-          "lat": 23.318,
-          "lng": 77.425,
-          "scheduledTime": "08:25 AM",
-          "sequenceOrder": 13
-        }
+        { "id": "stp-7-1", "name": "dana pani", "landmark": "Dana Pani Restaurant", "lat": 23.205, "lng": 77.448, "scheduledTime": "07:40 AM", "sequenceOrder": 1 },
+        { "id": "stp-7-2", "name": "12 No", "landmark": "12 Number Stop", "lat": 23.211, "lng": 77.442, "scheduledTime": "07:42 AM", "sequenceOrder": 2 },
+        { "id": "stp-7-3", "name": "Sai Board", "landmark": "Sai Board Square", "lat": 23.216, "lng": 77.439, "scheduledTime": "07:44 AM", "sequenceOrder": 3 },
+        { "id": "stp-7-4", "name": "10 1/2 No", "landmark": "10.5 Stop", "lat": 23.219, "lng": 77.437, "scheduledTime": "07:46 AM", "sequenceOrder": 4 },
+        { "id": "stp-7-5", "name": "10 No.", "landmark": "10 Number Market", "lat": 23.222, "lng": 77.435, "scheduledTime": "07:48 AM", "sequenceOrder": 5 },
+        { "id": "stp-7-6", "name": "Narmada hospital", "landmark": "Hospital Crossing", "lat": 23.226, "lng": 77.438, "scheduledTime": "07:51 AM", "sequenceOrder": 6 },
+        { "id": "stp-7-7", "name": "HabibGanj Station", "landmark": "Rani Kamlapati Station Gate", "lat": 23.228, "lng": 77.441, "scheduledTime": "07:52 AM", "sequenceOrder": 7 },
+        { "id": "stp-7-8", "name": "Mansarovar", "landmark": "Mansarovar Complex", "lat": 23.231, "lng": 77.435, "scheduledTime": "07:54 AM", "sequenceOrder": 8 },
+        { "id": "stp-7-9", "name": "Sargam Talkies", "landmark": "Sargam Cinema Zone 2", "lat": 23.234, "lng": 77.433, "scheduledTime": "07:56 AM", "sequenceOrder": 9 },
+        { "id": "stp-7-10", "name": "Pragati Petrolpump", "landmark": "Pragati Pump", "lat": 23.235, "lng": 77.432, "scheduledTime": "07:57 AM", "sequenceOrder": 10 },
+        { "id": "stp-7-11", "name": "Board office Chouraha", "landmark": "Board Office Square", "lat": 23.236, "lng": 77.431, "scheduledTime": "07:58 AM", "sequenceOrder": 11 },
+        { "id": "stp-7-12", "name": "Chetak Bridge", "landmark": "Chetak Bridge Incline", "lat": 23.242, "lng": 77.436, "scheduledTime": "08:01 AM", "sequenceOrder": 12 },
+        { "id": "stp-7-13", "name": "College", "landmark": "College Main Campus Gate", "lat": 23.318, "lng": 77.425, "scheduledTime": "08:25 AM", "sequenceOrder": 13 }
       ],
       "scheduledStartTime": "07:40 AM",
       "scheduledArrivalTime": "08:25 AM",
@@ -1055,69 +516,13 @@ window.APP_DATA = {
       "startPoint": "Coach Factory",
       "destination": "College Campus",
       "stops": [
-        {
-          "id": "stp-8-1",
-          "name": "Coach Factory",
-          "landmark": "Railway Coach Factory Gate",
-          "lat": 23.282,
-          "lng": 77.431,
-          "scheduledTime": "07:40 AM",
-          "sequenceOrder": 1
-        },
-        {
-          "id": "stp-8-2",
-          "name": "Dwarka nagar",
-          "landmark": "Dwarka Nagar Main Rd",
-          "lat": 23.275,
-          "lng": 77.427,
-          "scheduledTime": "07:42 AM",
-          "sequenceOrder": 2
-        },
-        {
-          "id": "stp-8-3",
-          "name": "Railway Station",
-          "landmark": "Platform 6 Side",
-          "lat": 23.266,
-          "lng": 77.415,
-          "scheduledTime": "07:44 AM",
-          "sequenceOrder": 3
-        },
-        {
-          "id": "stp-8-4",
-          "name": "Habibia School",
-          "landmark": "School Crossing",
-          "lat": 23.261,
-          "lng": 77.421,
-          "scheduledTime": "07:46 AM",
-          "sequenceOrder": 4
-        },
-        {
-          "id": "stp-8-5",
-          "name": "Pushpa Nagar",
-          "landmark": "Pushpa Nagar Square",
-          "lat": 23.258,
-          "lng": 77.426,
-          "scheduledTime": "07:48 AM",
-          "sequenceOrder": 5
-        },
-        {
-          "id": "stp-8-6",
-          "name": "Ashoka garden Thana",
-          "landmark": "Police Station Junction",
-          "lat": 23.254,
-          "lng": 77.432,
-          "scheduledTime": "07:50 AM",
-          "sequenceOrder": 6
-        },
-        {
-          "id": "stp-8-7",
-          "name": "College",
-          "landmark": "College Main Campus Gate",
-          "lat": 23.318,
-          "lng": 77.425,
-          "scheduledTime": "08:20 AM",
-          "sequenceOrder": 7
-        }
+        { "id": "stp-8-1", "name": "Coach Factory", "landmark": "Railway Coach Factory Gate", "lat": 23.282, "lng": 77.431, "scheduledTime": "07:40 AM", "sequenceOrder": 1 },
+        { "id": "stp-8-2", "name": "Dwarka nagar", "landmark": "Dwarka Nagar Main Rd", "lat": 23.275, "lng": 77.427, "scheduledTime": "07:42 AM", "sequenceOrder": 2 },
+        { "id": "stp-8-3", "name": "Railway Station", "landmark": "Platform 6 Side", "lat": 23.266, "lng": 77.415, "scheduledTime": "07:44 AM", "sequenceOrder": 3 },
+        { "id": "stp-8-4", "name": "Habibia School", "landmark": "School Crossing", "lat": 23.261, "lng": 77.421, "scheduledTime": "07:46 AM", "sequenceOrder": 4 },
+        { "id": "stp-8-5", "name": "Pushpa Nagar", "landmark": "Pushpa Nagar Square", "lat": 23.258, "lng": 77.426, "scheduledTime": "07:48 AM", "sequenceOrder": 5 },
+        { "id": "stp-8-6", "name": "Ashoka garden Thana", "landmark": "Police Station Junction", "lat": 23.254, "lng": 77.432, "scheduledTime": "07:50 AM", "sequenceOrder": 6 },
+        { "id": "stp-8-7", "name": "College", "landmark": "College Main Campus Gate", "lat": 23.318, "lng": 77.425, "scheduledTime": "08:20 AM", "sequenceOrder": 7 }
       ],
       "scheduledStartTime": "07:40 AM",
       "scheduledArrivalTime": "08:20 AM",
@@ -1131,87 +536,15 @@ window.APP_DATA = {
       "startPoint": "Gautam Nagar",
       "destination": "College Campus",
       "stops": [
-        {
-          "id": "stp-9-1",
-          "name": "Gautam Nagar",
-          "landmark": "Gautam Nagar Post Office",
-          "lat": 23.248,
-          "lng": 77.438,
-          "scheduledTime": "07:45 AM",
-          "sequenceOrder": 1
-        },
-        {
-          "id": "stp-9-2",
-          "name": "Rachna Nagar",
-          "landmark": "Rachna Nagar Underpass",
-          "lat": 23.245,
-          "lng": 77.444,
-          "scheduledTime": "07:47 AM",
-          "sequenceOrder": 2
-        },
-        {
-          "id": "stp-9-3",
-          "name": "Subhash Fatak",
-          "landmark": "Railway Gate",
-          "lat": 23.251,
-          "lng": 77.447,
-          "scheduledTime": "07:49 AM",
-          "sequenceOrder": 3
-        },
-        {
-          "id": "stp-9-4",
-          "name": "Prabhat",
-          "landmark": "Prabhat Petrolpump Square",
-          "lat": 23.256,
-          "lng": 77.451,
-          "scheduledTime": "07:52 AM",
-          "sequenceOrder": 4
-        },
-        {
-          "id": "stp-9-5",
-          "name": "Apsara",
-          "landmark": "Apsara Cinema Crossing",
-          "lat": 23.259,
-          "lng": 77.455,
-          "scheduledTime": "07:53 AM",
-          "sequenceOrder": 5
-        },
-        {
-          "id": "stp-9-6",
-          "name": "Bijligate",
-          "landmark": "Electricity Board Gate",
-          "lat": 23.263,
-          "lng": 77.46,
-          "scheduledTime": "07:55 AM",
-          "sequenceOrder": 6
-        },
-        {
-          "id": "stp-9-7",
-          "name": "J.K.Road",
-          "landmark": "JK Road Junction",
-          "lat": 23.268,
-          "lng": 77.465,
-          "scheduledTime": "07:57 AM",
-          "sequenceOrder": 7
-        },
-        {
-          "id": "stp-9-8",
-          "name": "Minal",
-          "landmark": "Minal Residency Gate 2",
-          "lat": 23.274,
-          "lng": 77.472,
-          "scheduledTime": "08:00 AM",
-          "sequenceOrder": 8
-        },
-        {
-          "id": "stp-9-9",
-          "name": "College",
-          "landmark": "College Main Campus Gate",
-          "lat": 23.318,
-          "lng": 77.425,
-          "scheduledTime": "08:25 AM",
-          "sequenceOrder": 9
-        }
+        { "id": "stp-9-1", "name": "Gautam Nagar", "landmark": "Gautam Nagar Post Office", "lat": 23.248, "lng": 77.438, "scheduledTime": "07:45 AM", "sequenceOrder": 1 },
+        { "id": "stp-9-2", "name": "Rachna Nagar", "landmark": "Rachna Nagar Underpass", "lat": 23.245, "lng": 77.444, "scheduledTime": "07:47 AM", "sequenceOrder": 2 },
+        { "id": "stp-9-3", "name": "Subhash Fatak", "landmark": "Railway Gate", "lat": 23.251, "lng": 77.447, "scheduledTime": "07:49 AM", "sequenceOrder": 3 },
+        { "id": "stp-9-4", "name": "Prabhat", "landmark": "Prabhat Petrolpump Square", "lat": 23.256, "lng": 77.451, "scheduledTime": "07:52 AM", "sequenceOrder": 4 },
+        { "id": "stp-9-5", "name": "Apsara", "landmark": "Apsara Cinema Crossing", "lat": 23.259, "lng": 77.455, "scheduledTime": "07:53 AM", "sequenceOrder": 5 },
+        { "id": "stp-9-6", "name": "Bijligate", "landmark": "Electricity Board Gate", "lat": 23.263, "lng": 77.46, "scheduledTime": "07:55 AM", "sequenceOrder": 6 },
+        { "id": "stp-9-7", "name": "J.K.Road", "landmark": "JK Road Junction", "lat": 23.268, "lng": 77.465, "scheduledTime": "07:57 AM", "sequenceOrder": 7 },
+        { "id": "stp-9-8", "name": "Minal", "landmark": "Minal Residency Gate 2", "lat": 23.274, "lng": 77.472, "scheduledTime": "08:00 AM", "sequenceOrder": 8 },
+        { "id": "stp-9-9", "name": "College", "landmark": "College Main Campus Gate", "lat": 23.318, "lng": 77.425, "scheduledTime": "08:25 AM", "sequenceOrder": 9 }
       ],
       "scheduledStartTime": "07:45 AM",
       "scheduledArrivalTime": "08:25 AM",
@@ -1225,123 +558,19 @@ window.APP_DATA = {
       "startPoint": "BAGHSEWANIYA THANA",
       "destination": "College Campus",
       "stops": [
-        {
-          "id": "stp-10-1",
-          "name": "BAGHSEWANIYA THANA",
-          "landmark": "Police Station",
-          "lat": 23.197,
-          "lng": 77.468,
-          "scheduledTime": "07:25 AM",
-          "sequenceOrder": 1
-        },
-        {
-          "id": "stp-10-2",
-          "name": "RAJABHOJ ARCHED",
-          "landmark": "Raja Bhoj Colony",
-          "lat": 23.201,
-          "lng": 77.479,
-          "scheduledTime": "07:32 AM",
-          "sequenceOrder": 2
-        },
-        {
-          "id": "stp-10-3",
-          "name": "KATARA POLICE CHOWKI",
-          "landmark": "Katara Hills Chowki",
-          "lat": 23.206,
-          "lng": 77.492,
-          "scheduledTime": "07:37 AM",
-          "sequenceOrder": 3
-        },
-        {
-          "id": "stp-10-4",
-          "name": "AMRAI",
-          "landmark": "Amrai Complex",
-          "lat": 23.212,
-          "lng": 77.486,
-          "scheduledTime": "07:43 AM",
-          "sequenceOrder": 4
-        },
-        {
-          "id": "stp-10-5",
-          "name": "AIIMS CHOURAHA",
-          "landmark": "AIIMS Main Road",
-          "lat": 23.215,
-          "lng": 77.456,
-          "scheduledTime": "07:46 AM",
-          "sequenceOrder": 5
-        },
-        {
-          "id": "stp-10-6",
-          "name": "SPS SCHOOL",
-          "landmark": "School Gate",
-          "lat": 23.219,
-          "lng": 77.462,
-          "scheduledTime": "07:49 AM",
-          "sequenceOrder": 6
-        },
-        {
-          "id": "stp-10-7",
-          "name": "RAILWAY COLONY",
-          "landmark": "Railway Quarters",
-          "lat": 23.224,
-          "lng": 77.468,
-          "scheduledTime": "07:52 AM",
-          "sequenceOrder": 7
-        },
-        {
-          "id": "stp-10-8",
-          "name": "BARKHEDA PATHANI",
-          "landmark": "Barkheda Market",
-          "lat": 23.229,
-          "lng": 77.474,
-          "scheduledTime": "07:56 AM",
-          "sequenceOrder": 8
-        },
-        {
-          "id": "stp-10-9",
-          "name": "RISHIPURAM",
-          "landmark": "Rishipuram Gate",
-          "lat": 23.234,
-          "lng": 77.481,
-          "scheduledTime": "07:58 AM",
-          "sequenceOrder": 9
-        },
-        {
-          "id": "stp-10-10",
-          "name": "VIDHYA SAGAR COLLEGE",
-          "landmark": "College Junction",
-          "lat": 23.238,
-          "lng": 77.487,
-          "scheduledTime": "08:01 AM",
-          "sequenceOrder": 10
-        },
-        {
-          "id": "stp-10-11",
-          "name": "AWADHPURI CHOURAHA",
-          "landmark": "Awadhpuri Circle",
-          "lat": 23.242,
-          "lng": 77.491,
-          "scheduledTime": "08:04 AM",
-          "sequenceOrder": 11
-        },
-        {
-          "id": "stp-10-12",
-          "name": "PIPLANI",
-          "landmark": "Piplani Petrol Pump",
-          "lat": 23.246,
-          "lng": 77.482,
-          "scheduledTime": "08:10 AM",
-          "sequenceOrder": 12
-        },
-        {
-          "id": "stp-10-13",
-          "name": "COLLEGE",
-          "landmark": "College Main Campus Gate",
-          "lat": 23.318,
-          "lng": 77.425,
-          "scheduledTime": "08:25 AM",
-          "sequenceOrder": 13
-        }
+        { "id": "stp-10-1", "name": "BAGHSEWANIYA THANA", "landmark": "Police Station", "lat": 23.197, "lng": 77.468, "scheduledTime": "07:25 AM", "sequenceOrder": 1 },
+        { "id": "stp-10-2", "name": "RAJABHOJ ARCHED", "landmark": "Raja Bhoj Colony", "lat": 23.201, "lng": 77.479, "scheduledTime": "07:32 AM", "sequenceOrder": 2 },
+        { "id": "stp-10-3", "name": "KATARA POLICE CHOWKI", "landmark": "Katara Hills Chowki", "lat": 23.206, "lng": 77.492, "scheduledTime": "07:37 AM", "sequenceOrder": 3 },
+        { "id": "stp-10-4", "name": "AMRAI", "landmark": "Amrai Complex", "lat": 23.212, "lng": 77.486, "scheduledTime": "07:43 AM", "sequenceOrder": 4 },
+        { "id": "stp-10-5", "name": "AIIMS CHOURAHA", "landmark": "AIIMS Main Road", "lat": 23.215, "lng": 77.456, "scheduledTime": "07:46 AM", "sequenceOrder": 5 },
+        { "id": "stp-10-6", "name": "SPS SCHOOL", "landmark": "School Gate", "lat": 23.219, "lng": 77.462, "scheduledTime": "07:49 AM", "sequenceOrder": 6 },
+        { "id": "stp-10-7", "name": "RAILWAY COLONY", "landmark": "Railway Quarters", "lat": 23.224, "lng": 77.468, "scheduledTime": "07:52 AM", "sequenceOrder": 7 },
+        { "id": "stp-10-8", "name": "BARKHEDA PATHANI", "landmark": "Barkheda Market", "lat": 23.229, "lng": 77.474, "scheduledTime": "07:56 AM", "sequenceOrder": 8 },
+        { "id": "stp-10-9", "name": "RISHIPURAM", "landmark": "Rishipuram Gate", "lat": 23.234, "lng": 77.481, "scheduledTime": "07:58 AM", "sequenceOrder": 9 },
+        { "id": "stp-10-10", "name": "VIDHYA SAGAR COLLEGE", "landmark": "College Junction", "lat": 23.238, "lng": 77.487, "scheduledTime": "08:01 AM", "sequenceOrder": 10 },
+        { "id": "stp-10-11", "name": "AWADHPURI CHOURAHA", "landmark": "Awadhpuri Circle", "lat": 23.242, "lng": 77.491, "scheduledTime": "08:04 AM", "sequenceOrder": 11 },
+        { "id": "stp-10-12", "name": "PIPLANI", "landmark": "Piplani Petrol Pump", "lat": 23.246, "lng": 77.482, "scheduledTime": "08:10 AM", "sequenceOrder": 12 },
+        { "id": "stp-10-13", "name": "COLLEGE", "landmark": "College Main Campus Gate", "lat": 23.318, "lng": 77.425, "scheduledTime": "08:25 AM", "sequenceOrder": 13 }
       ],
       "scheduledStartTime": "07:25 AM",
       "scheduledArrivalTime": "08:25 AM",
@@ -1355,60 +584,12 @@ window.APP_DATA = {
       "startPoint": "Khajuri",
       "destination": "College Campus",
       "stops": [
-        {
-          "id": "stp-11-1",
-          "name": "Khajuri",
-          "landmark": "Khajuri Kalan Crossing",
-          "lat": 23.228,
-          "lng": 77.512,
-          "scheduledTime": "07:45 AM",
-          "sequenceOrder": 1
-        },
-        {
-          "id": "stp-11-2",
-          "name": "SOS",
-          "landmark": "SOS Village Gate",
-          "lat": 23.233,
-          "lng": 77.505,
-          "scheduledTime": "07:47 AM",
-          "sequenceOrder": 2
-        },
-        {
-          "id": "stp-11-3",
-          "name": "Vidyasagar",
-          "landmark": "Vidyasagar Institute",
-          "lat": 23.238,
-          "lng": 77.496,
-          "scheduledTime": "07:50 AM",
-          "sequenceOrder": 3
-        },
-        {
-          "id": "stp-11-4",
-          "name": "Awadhpuri",
-          "landmark": "Awadhpuri Market",
-          "lat": 23.242,
-          "lng": 77.491,
-          "scheduledTime": "07:52 AM",
-          "sequenceOrder": 4
-        },
-        {
-          "id": "stp-11-5",
-          "name": "Nizamuddin Colony",
-          "landmark": "Nizamuddin Colony Gate",
-          "lat": 23.248,
-          "lng": 77.479,
-          "scheduledTime": "07:58 AM",
-          "sequenceOrder": 5
-        },
-        {
-          "id": "stp-11-6",
-          "name": "College",
-          "landmark": "College Main Campus Gate",
-          "lat": 23.318,
-          "lng": 77.425,
-          "scheduledTime": "08:25 AM",
-          "sequenceOrder": 6
-        }
+        { "id": "stp-11-1", "name": "Khajuri", "landmark": "Khajuri Kalan Crossing", "lat": 23.228, "lng": 77.512, "scheduledTime": "07:45 AM", "sequenceOrder": 1 },
+        { "id": "stp-11-2", "name": "SOS", "landmark": "SOS Village Gate", "lat": 23.233, "lng": 77.505, "scheduledTime": "07:47 AM", "sequenceOrder": 2 },
+        { "id": "stp-11-3", "name": "Vidyasagar", "landmark": "Vidyasagar Institute", "lat": 23.238, "lng": 77.496, "scheduledTime": "07:50 AM", "sequenceOrder": 3 },
+        { "id": "stp-11-4", "name": "Awadhpuri", "landmark": "Awadhpuri Market", "lat": 23.242, "lng": 77.491, "scheduledTime": "07:52 AM", "sequenceOrder": 4 },
+        { "id": "stp-11-5", "name": "Nizamuddin Colony", "landmark": "Nizamuddin Colony Gate", "lat": 23.248, "lng": 77.479, "scheduledTime": "07:58 AM", "sequenceOrder": 5 },
+        { "id": "stp-11-6", "name": "College", "landmark": "College Main Campus Gate", "lat": 23.318, "lng": 77.425, "scheduledTime": "08:25 AM", "sequenceOrder": 6 }
       ],
       "scheduledStartTime": "07:45 AM",
       "scheduledArrivalTime": "08:25 AM",
@@ -1422,114 +603,18 @@ window.APP_DATA = {
       "startPoint": "LNCT College",
       "destination": "College Campus",
       "stops": [
-        {
-          "id": "stp-12-1",
-          "name": "LNCT College",
-          "landmark": "LNCT Campus Road",
-          "lat": 23.243,
-          "lng": 77.528,
-          "scheduledTime": "07:40 AM",
-          "sequenceOrder": 1
-        },
-        {
-          "id": "stp-12-2",
-          "name": "Kokta (Transport nagar)",
-          "landmark": "Transport Nagar Gate",
-          "lat": 23.25,
-          "lng": 77.514,
-          "scheduledTime": "07:45 AM",
-          "sequenceOrder": 2
-        },
-        {
-          "id": "stp-12-3",
-          "name": "Gayatri Hospital",
-          "landmark": "Hospital Stand",
-          "lat": 23.255,
-          "lng": 77.501,
-          "scheduledTime": "07:50 AM",
-          "sequenceOrder": 3
-        },
-        {
-          "id": "stp-12-4",
-          "name": "Patel Nagar",
-          "landmark": "Patel Nagar Chouraha",
-          "lat": 23.258,
-          "lng": 77.495,
-          "scheduledTime": "07:52 AM",
-          "sequenceOrder": 4
-        },
-        {
-          "id": "stp-12-5",
-          "name": "Siddharth lake city",
-          "landmark": "Lake City Gate",
-          "lat": 23.262,
-          "lng": 77.489,
-          "scheduledTime": "07:55 AM",
-          "sequenceOrder": 5
-        },
-        {
-          "id": "stp-12-6",
-          "name": "Anand Nagar",
-          "landmark": "Anand Nagar Main Stop",
-          "lat": 23.265,
-          "lng": 77.484,
-          "scheduledTime": "07:57 AM",
-          "sequenceOrder": 6
-        },
-        {
-          "id": "stp-12-7",
-          "name": "Ratnagiri chouraha",
-          "landmark": "Ratnagiri Circle",
-          "lat": 23.268,
-          "lng": 77.48,
-          "scheduledTime": "07:59 AM",
-          "sequenceOrder": 7
-        },
-        {
-          "id": "stp-12-8",
-          "name": "Tanatan Dhaba",
-          "landmark": "Bypass Dhaba",
-          "lat": 23.272,
-          "lng": 77.475,
-          "scheduledTime": "07:54 AM",
-          "sequenceOrder": 8
-        },
-        {
-          "id": "stp-12-9",
-          "name": "Narela Jod",
-          "landmark": "Narela Bypass Cut",
-          "lat": 23.277,
-          "lng": 77.469,
-          "scheduledTime": "07:56 AM",
-          "sequenceOrder": 9
-        },
-        {
-          "id": "stp-12-10",
-          "name": "Ayodhya Chouraha",
-          "landmark": "Ayodhya Nagar Square",
-          "lat": 23.283,
-          "lng": 77.462,
-          "scheduledTime": "08:00 AM",
-          "sequenceOrder": 10
-        },
-        {
-          "id": "stp-12-11",
-          "name": "Sagar Estate",
-          "landmark": "Sagar Estate Gate",
-          "lat": 23.291,
-          "lng": 77.451,
-          "scheduledTime": "08:03 AM",
-          "sequenceOrder": 11
-        },
-        {
-          "id": "stp-12-12",
-          "name": "College",
-          "landmark": "College Main Campus Gate",
-          "lat": 23.318,
-          "lng": 77.425,
-          "scheduledTime": "08:25 AM",
-          "sequenceOrder": 12
-        }
+        { "id": "stp-12-1", "name": "LNCT College", "landmark": "LNCT Campus Road", "lat": 23.243, "lng": 77.528, "scheduledTime": "07:40 AM", "sequenceOrder": 1 },
+        { "id": "stp-12-2", "name": "Kokta (Transport nagar)", "landmark": "Transport Nagar Gate", "lat": 23.25, "lng": 77.514, "scheduledTime": "07:45 AM", "sequenceOrder": 2 },
+        { "id": "stp-12-3", "name": "Gayatri Hospital", "landmark": "Hospital Stand", "lat": 23.255, "lng": 77.501, "scheduledTime": "07:50 AM", "sequenceOrder": 3 },
+        { "id": "stp-12-4", "name": "Patel Nagar", "landmark": "Patel Nagar Chouraha", "lat": 23.258, "lng": 77.495, "scheduledTime": "07:52 AM", "sequenceOrder": 4 },
+        { "id": "stp-12-5", "name": "Siddharth lake city", "landmark": "Lake City Gate", "lat": 23.262, "lng": 77.489, "scheduledTime": "07:55 AM", "sequenceOrder": 5 },
+        { "id": "stp-12-6", "name": "Anand Nagar", "landmark": "Anand Nagar Main Stop", "lat": 23.265, "lng": 77.484, "scheduledTime": "07:57 AM", "sequenceOrder": 6 },
+        { "id": "stp-12-7", "name": "Ratnagiri chouraha", "landmark": "Ratnagiri Circle", "lat": 23.268, "lng": 77.48, "scheduledTime": "07:59 AM", "sequenceOrder": 7 },
+        { "id": "stp-12-8", "name": "Tanatan Dhaba", "landmark": "Bypass Dhaba", "lat": 23.272, "lng": 77.475, "scheduledTime": "07:54 AM", "sequenceOrder": 8 },
+        { "id": "stp-12-9", "name": "Narela Jod", "landmark": "Narela Bypass Cut", "lat": 23.277, "lng": 77.469, "scheduledTime": "07:56 AM", "sequenceOrder": 9 },
+        { "id": "stp-12-10", "name": "Ayodhya Chouraha", "landmark": "Ayodhya Nagar Square", "lat": 23.283, "lng": 77.462, "scheduledTime": "08:00 AM", "sequenceOrder": 10 },
+        { "id": "stp-12-11", "name": "Sagar Estate", "landmark": "Sagar Estate Gate", "lat": 23.291, "lng": 77.451, "scheduledTime": "08:03 AM", "sequenceOrder": 11 },
+        { "id": "stp-12-12", "name": "College", "landmark": "College Main Campus Gate", "lat": 23.318, "lng": 77.425, "scheduledTime": "08:25 AM", "sequenceOrder": 12 }
       ],
       "scheduledStartTime": "07:40 AM",
       "scheduledArrivalTime": "08:25 AM",
@@ -1543,42 +628,10 @@ window.APP_DATA = {
       "startPoint": "Sanskriti",
       "destination": "College Campus",
       "stops": [
-        {
-          "id": "stp-13-1",
-          "name": "Sanskriti",
-          "landmark": "Sanskriti Garden",
-          "lat": 23.239,
-          "lng": 77.493,
-          "scheduledTime": "07:55 AM",
-          "sequenceOrder": 1
-        },
-        {
-          "id": "stp-13-2",
-          "name": "Bima",
-          "landmark": "Bima Kunj Stop",
-          "lat": 23.243,
-          "lng": 77.488,
-          "scheduledTime": "07:57 AM",
-          "sequenceOrder": 2
-        },
-        {
-          "id": "stp-13-3",
-          "name": "Piplani",
-          "landmark": "Piplani BHEL Square",
-          "lat": 23.246,
-          "lng": 77.482,
-          "scheduledTime": "08:00 AM",
-          "sequenceOrder": 3
-        },
-        {
-          "id": "stp-13-4",
-          "name": "College",
-          "landmark": "College Main Campus Gate",
-          "lat": 23.318,
-          "lng": 77.425,
-          "scheduledTime": "08:25 AM",
-          "sequenceOrder": 4
-        }
+        { "id": "stp-13-1", "name": "Sanskriti", "landmark": "Sanskriti Garden", "lat": 23.239, "lng": 77.493, "scheduledTime": "07:55 AM", "sequenceOrder": 1 },
+        { "id": "stp-13-2", "name": "Bima", "landmark": "Bima Kunj Stop", "lat": 23.243, "lng": 77.488, "scheduledTime": "07:57 AM", "sequenceOrder": 2 },
+        { "id": "stp-13-3", "name": "Piplani", "landmark": "Piplani BHEL Square", "lat": 23.246, "lng": 77.482, "scheduledTime": "08:00 AM", "sequenceOrder": 3 },
+        { "id": "stp-13-4", "name": "College", "landmark": "College Main Campus Gate", "lat": 23.318, "lng": 77.425, "scheduledTime": "08:25 AM", "sequenceOrder": 4 }
       ],
       "scheduledStartTime": "07:55 AM",
       "scheduledArrivalTime": "08:25 AM",
@@ -1592,87 +645,15 @@ window.APP_DATA = {
       "startPoint": "Akriti Eco City",
       "destination": "College Campus",
       "stops": [
-        {
-          "id": "stp-14-1",
-          "name": "Akriti Eco City",
-          "landmark": "Eco City Gate 1",
-          "lat": 23.165,
-          "lng": 77.438,
-          "scheduledTime": "07:30 AM",
-          "sequenceOrder": 1
-        },
-        {
-          "id": "stp-14-2",
-          "name": "Indus",
-          "landmark": "Indus Empire Cut",
-          "lat": 23.172,
-          "lng": 77.436,
-          "scheduledTime": "07:32 AM",
-          "sequenceOrder": 2
-        },
-        {
-          "id": "stp-14-3",
-          "name": "Rohit Nagar",
-          "landmark": "Rohit Nagar Phase 1",
-          "lat": 23.181,
-          "lng": 77.434,
-          "scheduledTime": "07:34 AM",
-          "sequenceOrder": 3
-        },
-        {
-          "id": "stp-14-4",
-          "name": "Shinay Complex",
-          "landmark": "Shopping Complex",
-          "lat": 23.189,
-          "lng": 77.431,
-          "scheduledTime": "07:37 AM",
-          "sequenceOrder": 4
-        },
-        {
-          "id": "stp-14-5",
-          "name": "Trilanga",
-          "landmark": "Trilanga Main Circle",
-          "lat": 23.197,
-          "lng": 77.428,
-          "scheduledTime": "07:41 AM",
-          "sequenceOrder": 5
-        },
-        {
-          "id": "stp-14-6",
-          "name": "Shaitan sing Chouraha",
-          "landmark": "Shaitan Singh Market",
-          "lat": 23.203,
-          "lng": 77.426,
-          "scheduledTime": "07:42 AM",
-          "sequenceOrder": 6
-        },
-        {
-          "id": "stp-14-7",
-          "name": "Manisha Market",
-          "landmark": "Manisha Market Stop",
-          "lat": 23.209,
-          "lng": 77.423,
-          "scheduledTime": "07:44 AM",
-          "sequenceOrder": 7
-        },
-        {
-          "id": "stp-14-8",
-          "name": "Bansal Hospital",
-          "landmark": "Hospital Front Gate",
-          "lat": 23.216,
-          "lng": 77.421,
-          "scheduledTime": "07:46 AM",
-          "sequenceOrder": 8
-        },
-        {
-          "id": "stp-14-9",
-          "name": "College",
-          "landmark": "College Main Campus Gate",
-          "lat": 23.318,
-          "lng": 77.425,
-          "scheduledTime": "08:25 AM",
-          "sequenceOrder": 9
-        }
+        { "id": "stp-14-1", "name": "Akriti Eco City", "landmark": "Eco City Gate 1", "lat": 23.165, "lng": 77.438, "scheduledTime": "07:30 AM", "sequenceOrder": 1 },
+        { "id": "stp-14-2", "name": "Indus", "landmark": "Indus Empire Cut", "lat": 23.172, "lng": 77.436, "scheduledTime": "07:32 AM", "sequenceOrder": 2 },
+        { "id": "stp-14-3", "name": "Rohit Nagar", "landmark": "Rohit Nagar Phase 1", "lat": 23.181, "lng": 77.434, "scheduledTime": "07:34 AM", "sequenceOrder": 3 },
+        { "id": "stp-14-4", "name": "Shinay Complex", "landmark": "Shopping Complex", "lat": 23.189, "lng": 77.431, "scheduledTime": "07:37 AM", "sequenceOrder": 4 },
+        { "id": "stp-14-5", "name": "Trilanga", "landmark": "Trilanga Main Circle", "lat": 23.197, "lng": 77.428, "scheduledTime": "07:41 AM", "sequenceOrder": 5 },
+        { "id": "stp-14-6", "name": "Shaitan sing Chouraha", "landmark": "Shaitan Singh Market", "lat": 23.203, "lng": 77.426, "scheduledTime": "07:42 AM", "sequenceOrder": 6 },
+        { "id": "stp-14-7", "name": "Manisha Market", "landmark": "Manisha Market Stop", "lat": 23.209, "lng": 77.423, "scheduledTime": "07:44 AM", "sequenceOrder": 7 },
+        { "id": "stp-14-8", "name": "Bansal Hospital", "landmark": "Hospital Front Gate", "lat": 23.216, "lng": 77.421, "scheduledTime": "07:46 AM", "sequenceOrder": 8 },
+        { "id": "stp-14-9", "name": "College", "landmark": "College Main Campus Gate", "lat": 23.318, "lng": 77.425, "scheduledTime": "08:25 AM", "sequenceOrder": 9 }
       ],
       "scheduledStartTime": "07:30 AM",
       "scheduledArrivalTime": "08:25 AM",

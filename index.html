@@ -1,10 +1,14 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Where Is My Bus?</title>
+  <title>Where Is My Bus</title>
+  <meta name="description" content="Live campus bus tracking, route finder, pickup requests, and fleet management built with JavaScript, Google Maps, and Firebase Realtime Database.">
+  <meta property="og:title" content="Where Is My Bus">
+  <meta property="og:description" content="Live campus bus tracking, route finder, pickup requests, and fleet management.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
 
   <style>
     * {
@@ -20,12 +24,12 @@
       font-family: Arial, sans-serif;
     }
 
-    /* MAIN BACKGROUND IMAGE */
     body {
       background-image:
-        linear-gradient(rgba(30, 0, 0, 0.45), rgba(30, 0, 0, 0.55)),
-        url("images/home-bg.jpg"); /* INSERT YOUR BACKGROUND IMAGE HERE */
-
+        linear-gradient(rgba(30, 0, 0, 0.55), rgba(30, 0, 0, 0.72)),
+        radial-gradient(circle at 20% 20%, rgba(229, 57, 53, 0.55), transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(167, 25, 25, 0.65), transparent 55%),
+        url("images/home-bg.jpg");
       background-size: cover;
       background-position: center;
       background-repeat: no-repeat;
@@ -44,11 +48,10 @@
       text-align: center;
     }
 
-    /* HEADING */
     .heading {
       color: white;
       margin-bottom: 45px;
-      text-shadow: 0 3px 15px rgba(0,0,0,0.5);
+      text-shadow: 0 3px 15px rgba(0, 0, 0, 0.5);
     }
 
     .heading h1 {
@@ -71,7 +74,6 @@
       border-radius: 10px;
     }
 
-    /* PORTAL OPTIONS */
     .portal-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -85,15 +87,22 @@
       overflow: hidden;
       border-radius: 17px;
       text-decoration: none;
-      border: 2px solid rgba(255,255,255,0.65);
-      background: #a71919;
-      box-shadow: 0 12px 35px rgba(0,0,0,0.3);
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      border: 2px solid rgba(255, 255, 255, 0.65);
+      background: linear-gradient(155deg, #c62828, #6b0f0f);
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.3);
+      transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
       display: flex;
       align-items: flex-end;
     }
 
-    /* PORTAL IMAGE */
+    .portal-card.driver-card {
+      background: linear-gradient(155deg, #b71c1c, #4f0909);
+    }
+
+    .portal-card.management-card {
+      background: linear-gradient(155deg, #b97d00, #5c3a00);
+    }
+
     .portal-card img {
       position: absolute;
       width: 100%;
@@ -103,20 +112,46 @@
       transition: transform 0.4s ease;
     }
 
+    .portal-card-badge {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 62px;
+      height: 62px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      display: grid;
+      place-items: center;
+      font-size: 30px;
+      color: #ffffff;
+      z-index: 1;
+      backdrop-filter: blur(4px);
+    }
+
     .portal-card::after {
       content: "";
       position: absolute;
       inset: 0;
       background: linear-gradient(
         to top,
-        rgba(75, 0, 0, 0.95),
-        rgba(130, 0, 0, 0.08) 80%
+        rgba(55, 0, 0, 0.92),
+        rgba(120, 0, 0, 0.08) 78%
+      );
+    }
+
+    .portal-card.management-card::after {
+      background: linear-gradient(
+        to top,
+        rgba(46, 30, 0, 0.92),
+        rgba(120, 82, 0, 0.08) 78%
       );
     }
 
     .portal-card:hover {
       transform: translateY(-8px);
-      box-shadow: 0 18px 40px rgba(0,0,0,0.4);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
       border-color: white;
     }
 
@@ -128,7 +163,7 @@
       position: relative;
       z-index: 2;
       width: 100%;
-      padding: 20px 12px;
+      padding: 20px 14px;
       color: white;
     }
 
@@ -157,22 +192,32 @@
       font-weight: bold;
     }
 
+    .management-card .portal-arrow {
+      color: #9e6c00;
+    }
+
     .footer-text {
       position: absolute;
       bottom: 18px;
-      color: rgba(255,255,255,0.8);
+      color: rgba(255, 255, 255, 0.8);
       font-size: 11px;
       text-shadow: 0 2px 5px black;
     }
 
-    /* TABLET */
     @media (max-width: 700px) {
       .portal-grid {
         gap: 14px;
       }
 
       .portal-card {
-        height: 190px;
+        height: 195px;
+      }
+
+      .portal-card-badge {
+        width: 48px;
+        height: 48px;
+        font-size: 22px;
+        top: 14px;
       }
 
       .portal-card-content h2 {
@@ -184,7 +229,6 @@
       }
     }
 
-    /* MOBILE */
     @media (max-width: 520px) {
       .home-container {
         padding: 18px;
@@ -211,10 +255,21 @@
       .portal-card {
         height: 115px;
         border-radius: 13px;
+        align-items: center;
+      }
+
+      .portal-card-badge {
+        left: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 46px;
+        height: 46px;
+        font-size: 22px;
       }
 
       .portal-card-content {
-        padding: 12px 16px;
+        padding: 12px 52px 12px 76px;
+        text-align: left;
       }
 
       .portal-card-content h2 {
@@ -228,10 +283,11 @@
       .portal-arrow {
         position: absolute;
         right: 15px;
-        bottom: 18px;
+        top: 50%;
+        transform: translateY(-50%);
         margin: 0;
-        width: 27px;
-        height: 27px;
+        width: 28px;
+        height: 28px;
       }
 
       .footer-text {
@@ -266,41 +322,46 @@
 
       <!-- STUDENT PORTAL -->
       <a href="student.html" class="portal-card">
-        <img src="images/student.jpg" alt="Student Portal">
+        <span class="portal-card-badge" aria-hidden="true">🎓</span>
+        <img src="images/student.jpg" alt="Student Portal" onerror="this.style.display='none'">
         <div class="portal-card-content">
           <h2>Student Portal</h2>
-          <p>Find your bus and track your route</p>
+          <p>Find your bus, live track &amp; request pickup</p>
           <span class="portal-arrow">→</span>
         </div>
       </a>
 
       <!-- DRIVER PORTAL -->
-      <a href="driver.html" class="portal-card">
-        <img src="images/driver.jpg" alt="Driver Portal">
+      <a href="driver.html" class="portal-card driver-card">
+        <span class="portal-card-badge" aria-hidden="true">🚌</span>
+        <img src="images/driver.jpg" alt="Driver Portal" onerror="this.style.display='none'">
         <div class="portal-card-content">
           <h2>Driver Portal</h2>
-          <p>Manage your route and pickups</p>
+          <p>Share live GPS, route &amp; student pickups</p>
           <span class="portal-arrow">→</span>
         </div>
       </a>
 
-      
-      <a href="management.html" class="portal-card">
-        <img src="images/management.jpg" alt="Management Portal">
+      <!-- MANAGEMENT PORTAL -->
+      <a href="management.html" class="portal-card management-card">
+        <span class="portal-card-badge" aria-hidden="true">🗂️</span>
+        <img src="images/management.jpg" alt="Management Portal" onerror="this.style.display='none'">
         <div class="portal-card-content">
           <h2>Management Portal</h2>
-          <p>Manage buses, routes and updates</p>
+          <p>Live fleet map, buses, routes &amp; alerts</p>
           <span class="portal-arrow">→</span>
         </div>
       </a>
 
     </div>
 
-   
+    <p class="footer-text">Where Is My Bus · Real-Time Campus Transit</p>
   </main>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="config.js?v=3"></script>
   <script src="firebase.js"></script>
 
 </body>

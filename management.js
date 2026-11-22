@@ -1,4 +1,3 @@
-
 (() => {
   "use strict";
 
@@ -38,7 +37,9 @@
         return {
           routes: parsed.routes,
           buses: parsed.buses,
-          drivers: Array.isArray(parsed.drivers) ? parsed.drivers : []
+          drivers: Array.isArray(parsed.drivers) && parsed.drivers.length
+            ? parsed.drivers
+            : clone(originalData.drivers || [])
         };
       }
     } catch (error) {
@@ -73,7 +74,6 @@
       return true;
     } catch (error) {
       console.error("Could not save data:", error);
-      alert("Could not save changes. Check your browser storage.");
       return false;
     }
   }
@@ -81,10 +81,12 @@
   function saveNotices() {
     try {
       localStorage.setItem(KEYS.notices, JSON.stringify(notices));
+      window.dispatchEvent(new CustomEvent("wimb:data-updated", {
+        detail: { key: KEYS.notices }
+      }));
       return true;
     } catch (error) {
       console.error("Could not save alerts:", error);
-      alert("Could not save the alert. Check your browser storage.");
       return false;
     }
   }
@@ -231,7 +233,8 @@
       routeLabel
     );
 
-    $("#noticeRoute").querySelector('option[value=""]').value = "all";
+    const allOption = $("#noticeRoute")?.querySelector('option[value=""]');
+    if (allOption) allOption.value = "all";
   }
 
   function renderAll() {
@@ -267,7 +270,7 @@
           <p><strong>Bus:</strong> ${escapeHTML(bus ? bus.busNumber : "Not assigned")}</p>
           <p><strong>Stops:</strong> ${stops.length}</p>
           <div class="actions">
-            <button type="button" data-edit-route="${escapeHTML(route.id)}">
+            <button type="button" class="secondary-btn" data-edit-route="${escapeHTML(route.id)}">
               Edit route
             </button>
           </div>
@@ -285,7 +288,7 @@
       return;
     }
 
-    container.innerHTML = notices.slice().reverse().map(notice => {
+    container.innerHTML = notices.slice().reverse().slice(0, 12).map(notice => {
       const audience = {
         both: "Students and drivers",
         student: "Students only",
@@ -304,7 +307,7 @@
             Audience: ${escapeHTML(audience)} |
             Route: ${escapeHTML(route ? routeLabel(route) : "All routes")}
           </p>
-          <p class="muted">${escapeHTML(notice.createdAt || "")}</p>
+          <p class="muted">${escapeHTML(notice.createdAt || notice.date || "")}</p>
         </article>
       `;
     }).join("");
@@ -337,6 +340,7 @@
 
     renderStopsEditor(route);
     setVisible($("#routeEditor"), true);
+    setVisible($("#routeFeedback"), false);
   }
 
   function renderStopsEditor(route) {
@@ -352,7 +356,7 @@
       <div class="stop-editor" data-stop-index="${index}">
         <div class="top-actions">
           <strong>Stop ${index + 1}</strong>
-          <button type="button" class="danger" data-remove-stop="${index}">
+          <button type="button" class="danger-btn" data-remove-stop="${index}">
             Remove stop
           </button>
         </div>
@@ -469,14 +473,16 @@
     if (saveData()) {
       renderAll();
       openRouteEditor(route.id);
-      alert("Route changes saved successfully.");
+      showFeedback($("#routeFeedback"), "Route changes saved and synced.");
+    } else {
+      showFeedback($("#routeFeedback"), "Could not save changes. Check browser storage.");
     }
   }
 
   function addStop() {
     const route = getRoute(selectedRouteId);
     if (!route) {
-      alert("Select a route first.");
+      showFeedback($("#routeFeedback"), "Select a route first.");
       return;
     }
 
@@ -499,7 +505,7 @@
 
     const stops = readStopsFromEditor();
     stops.splice(index, 1);
-    stops.forEach((stop, i) => stop.sequenceOrder = i + 1);
+    stops.forEach((stop, i) => { stop.sequenceOrder = i + 1; });
 
     route.stops = stops;
     renderStopsEditor(route);
@@ -526,6 +532,7 @@
     $("#busStatus").value = text(bus.status || "available");
 
     setVisible($("#busForm"), true);
+    setVisible($("#busFeedback"), false);
   }
 
   function saveBus(event) {
@@ -565,7 +572,9 @@
     if (saveData()) {
       renderAll();
       openBusEditor(bus.id);
-      alert("Bus and driver details saved successfully.");
+      showFeedback($("#busFeedback"), "Bus and driver details saved and synced.");
+    } else {
+      showFeedback($("#busFeedback"), "Could not save bus details. Check browser storage.");
     }
   }
 
@@ -578,12 +587,13 @@
     const routeId = $("#noticeRoute").value || "all";
 
     if (!title || !body) {
-      alert("Enter an alert title and message.");
+      showFeedback($("#noticeFeedback"), "Enter an alert title and message.");
       return;
     }
 
     const notice = {
       id: makeId("notice"),
+      source: "management",
       title,
       body,
       audience,
@@ -595,6 +605,7 @@
 
     if (!saveNotices()) {
       notices.pop();
+      showFeedback($("#noticeFeedback"), "Could not save alert.");
       return;
     }
 
@@ -603,7 +614,7 @@
 
     showFeedback(
       $("#noticeFeedback"),
-      "Alert saved in this browser. To deliver it to other students and drivers, connect this portal to a shared database and notification system."
+      "Alert published and synced to students and drivers."
     );
 
     renderNoticeList();
@@ -647,10 +658,6 @@
           throw new Error("The file does not contain valid routes and buses.");
         }
 
-        if (!confirm("Importing will replace the current browser data. Continue?")) {
-          return;
-        }
-
         routes = backup.routes;
         buses = backup.buses;
         drivers = Array.isArray(backup.drivers) ? backup.drivers : [];
@@ -663,7 +670,7 @@
           setVisible($("#routeEditor"), false);
           setVisible($("#busForm"), false);
           renderAll();
-          showFeedback($("#backupFeedback"), "Backup imported successfully.");
+          showFeedback($("#backupFeedback"), "Backup imported and synced successfully.");
         }
       } catch (error) {
         showFeedback(
@@ -687,7 +694,7 @@
     const password = $("#managerPassword").value;
 
     if (username !== LOGIN.username || password !== LOGIN.password) {
-      $("#loginError").textContent = "Invalid username or password.";
+      $("#loginError").textContent = "Invalid username or password. Use admin / admin123.";
       return;
     }
 
@@ -765,8 +772,16 @@
       const button = event.target.closest("[data-edit-route]");
       if (!button) return;
 
+      if (typeof window.showManagementPage === "function") {
+        window.showManagementPage("routesPage");
+      }
       openRouteEditor(button.dataset.editRoute);
-      window.scrollTo({ top: $("#routeEditor").offsetTop, behavior: "smooth" });
+      setTimeout(() => {
+        const editor = $("#routeEditor");
+        if (editor) {
+          window.scrollTo({ top: editor.offsetTop - 20, behavior: "smooth" });
+        }
+      }, 60);
     });
 
     $("#busSelector").addEventListener("change", event => {
@@ -795,13 +810,19 @@
   }
 
   window.addEventListener("wimb:data-updated", event => {
-    if (event.detail?.key !== KEYS.data) return;
-    const refreshed = loadSavedData();
-    routes = refreshed.routes;
-    buses = refreshed.buses;
-    drivers = refreshed.drivers;
-    data = refreshed;
-    renderAll();
+    const key = event.detail?.key;
+    if (!key || key === KEYS.data) {
+      const refreshed = loadSavedData();
+      routes = refreshed.routes;
+      buses = refreshed.buses;
+      drivers = refreshed.drivers;
+      data = refreshed;
+      renderAll();
+    }
+    if (!key || key === KEYS.notices) {
+      notices = loadNotices();
+      renderNoticeList();
+    }
   });
 
   function initialize() {
@@ -817,8 +838,6 @@
 
   initialize();
 
-  // Seed the shared database with the current/default management data only
-  // when no shared record exists yet. Existing cloud data takes precedence.
   if (window.WIMBCloud && window.database) {
     window.WIMBCloud.seed("wimb_management_data_v1", {
       routes: routes,

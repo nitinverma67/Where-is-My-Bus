@@ -1,12 +1,12 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 :root {
-  --ink: #17233d;
-  --muted: #71809b;
-  --line: #e5eaf3;
-  --blue: #3567f6;
-  --soft: #edf2ff;
-  --bg: #f5f7fc;
+  --ink: #29261d;
+  --muted: #777264;
+  --line: #eee7d2;
+  --blue: #d69e00;
+  --soft: #fff8df;
+  --bg: #faf9f5;
 }
 
 * {
@@ -41,7 +41,7 @@ textarea {
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1.5px;
-  color: #8b9ab4;
+  color: #a77a00;
   margin: 0 0 8px;
 }
 
@@ -52,7 +52,7 @@ textarea {
   display: grid;
   place-items: center;
   padding: 22px;
-  background: radial-gradient(circle at 15% 10%, #e2eaff, transparent 35%), var(--bg);
+  background: radial-gradient(circle at 15% 10%, #fff2c4, transparent 38%), var(--bg);
 }
 
 .login-card {
@@ -70,10 +70,12 @@ textarea {
   border-radius: 15px;
   display: grid;
   place-items: center;
-  background: linear-gradient(145deg, #4778ff, #254bd7);
-  color: white;
+  background: linear-gradient(145deg, #f5c542, #d69e00);
+  color: #342800;
   font-size: 25px;
   font-weight: 800;
+  box-shadow: 0 8px 18px #d69e0030;
+  margin-bottom: 16px;
 }
 
 .login-card h1 {
@@ -98,7 +100,7 @@ input,
 select,
 textarea {
   width: 100%;
-  border: 1px solid #dce3ef;
+  border: 1px solid #e3dac1;
   border-radius: 10px;
   padding: 12px 13px;
   background: white;
@@ -109,8 +111,8 @@ textarea {
 input:focus,
 select:focus,
 textarea:focus {
-  border-color: #7193ff;
-  box-shadow: 0 0 0 3px #3567f615;
+  border-color: #d6a514;
+  box-shadow: 0 0 0 3px #d69e0018;
 }
 
 textarea {
@@ -131,22 +133,22 @@ textarea {
 }
 
 .primary-btn {
-  background: var(--blue);
-  color: white;
+  background: #d69e00;
+  color: #241c00;
 }
 
 .primary-btn:hover {
-  background: #254fd0;
+  background: #bd8b00;
   transform: translateY(-1px);
 }
 
 .secondary-btn {
-  background: #eef2f8;
-  color: #40506b;
+  background: #f5f1e3;
+  color: #4d4120;
 }
 
 .secondary-btn:hover {
-  background: #e1e8f3;
+  background: #eae2ca;
 }
 
 .danger-btn {
@@ -167,6 +169,33 @@ textarea {
   color: #c33434;
   font-size: 13px;
   min-height: 18px;
+  margin: 10px 0 0;
+}
+
+.demo-login {
+  margin-top: 16px;
+  padding: 11px;
+  border-radius: 10px;
+  background: var(--soft);
+  font-size: 12px;
+  text-align: center;
+  color: #6a5200;
+}
+
+.login-back-row {
+  margin-top: 14px;
+  text-align: center;
+}
+
+.back-portal-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.back-portal-link:hover {
+  color: #9e7500;
 }
 
 /* TOP HEADER */
@@ -181,7 +210,7 @@ textarea {
   padding: 0 32px;
   position: sticky;
   top: 0;
-  z-index: 30;
+  z-index: 1110;
 }
 
 .topbar-left,
@@ -208,7 +237,7 @@ textarea {
 .menu-toggle span {
   width: 17px;
   height: 2px;
-  background: #33425e;
+  background: #66551d;
   border-radius: 2px;
 }
 
@@ -217,6 +246,7 @@ textarea {
   height: 39px;
   border-radius: 12px;
   font-size: 21px;
+  margin-bottom: 0;
 }
 
 .brand-copy {
@@ -243,8 +273,8 @@ textarea {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #eaf0ff;
-  color: var(--blue);
+  background: var(--soft);
+  color: #966f00;
   font-weight: 800;
 }
 
@@ -267,7 +297,7 @@ textarea {
 
 .side-menu {
   position: fixed;
-  z-index: 50;
+  z-index: 1100;
   top: 76px;
   left: 0;
   bottom: 0;
@@ -288,7 +318,7 @@ textarea {
   position: fixed;
   inset: 76px 0 0;
   background: #15213b55;
-  z-index: 45;
+  z-index: 1090;
   opacity: 0;
   visibility: hidden;
   transition: 0.2s;
@@ -336,14 +366,10 @@ textarea {
   transition: 0.2s;
 }
 
-.nav-item:hover {
-  background: #f5f7fc;
-  color: var(--blue);
-}
-
+.nav-item:hover,
 .nav-item.active {
-  background: var(--soft);
-  color: var(--blue);
+  background: #fff4c7;
+  color: #725400;
 }
 
 .sidebar-note {
@@ -351,7 +377,7 @@ textarea {
   left: 17px;
   right: 17px;
   bottom: 22px;
-  background: #f6f8fc;
+  background: #faf6e8;
   border-radius: 12px;
   padding: 13px;
   display: flex;
@@ -378,12 +404,14 @@ textarea {
 .main-content {
   max-width: 1450px;
   margin: auto;
-  padding: 34px 38px 60px;
+  padding: 24px clamp(14px, 3vw, 36px) 48px;
+  min-width: 0;
 }
 
 .page-view {
   display: none;
   animation: fade 0.25s ease;
+  min-width: 0;
 }
 
 .page-view.active-page {
@@ -391,7 +419,7 @@ textarea {
 }
 
 .page-heading {
-  margin-bottom: 24px;
+  margin-bottom: 18px;
 }
 
 .page-heading h1 {
@@ -408,7 +436,7 @@ textarea {
 .stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  gap: 14px;
   margin-bottom: 18px;
 }
 
@@ -420,6 +448,7 @@ textarea {
   box-shadow: 0 8px 25px #1d30580a;
   color: #6e7d97;
   font-size: 12px;
+  min-width: 0;
 }
 
 .stat-card strong {
@@ -434,17 +463,18 @@ textarea {
 }
 
 .violet {
-  background: linear-gradient(120deg, #fff, #f8f4ff);
+  background: linear-gradient(120deg, #fff, #fdf8ea);
 }
 
 .cyan {
-  background: linear-gradient(120deg, #fff, #f0fbff);
+  background: linear-gradient(120deg, #fff, #f8f5ec);
 }
 
 .content-grid {
   display: grid;
   grid-template-columns: 1.2fr 0.8fr;
   gap: 17px;
+  align-items: start;
 }
 
 /* PANELS AND FORMS */
@@ -453,7 +483,7 @@ textarea {
   background: white;
   border: 1px solid var(--line);
   border-radius: 16px;
-  padding: 23px;
+  padding: clamp(16px, 2vw, 24px);
   margin-bottom: 18px;
   box-shadow: 0 8px 25px #1d30580a;
   min-width: 0;
@@ -475,10 +505,14 @@ textarea {
 .text-btn {
   border: 0;
   background: transparent;
-  color: var(--blue);
+  color: #9e7500;
   font-weight: 700;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
+}
+
+.text-btn:hover {
+  text-decoration: underline;
 }
 
 .form-grid {
@@ -503,7 +537,15 @@ textarea {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
-  margin-top: 18px;
+  margin-top: 16px;
+}
+
+.top-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
 }
 
 .subheading {
@@ -525,6 +567,7 @@ textarea {
   border-radius: 12px;
   padding: 15px;
   overflow-wrap: anywhere;
+  background: #fff;
 }
 
 .route-card h3,
@@ -551,6 +594,7 @@ textarea {
 
 .stop-editor {
   margin: 12px 0;
+  background: #fdfcf7;
 }
 
 .stop-editor .form-grid {
@@ -558,10 +602,12 @@ textarea {
 }
 
 .status {
-  padding: 12px;
+  margin-top: 14px;
+  padding: 12px 14px;
   border-radius: 10px;
-  background: #edf4ff;
-  color: #2454bd;
+  background: #fff8df;
+  border: 1px solid #eedb9b;
+  color: #6f5200;
   font-size: 12px;
   line-height: 1.6;
 }
@@ -595,31 +641,103 @@ textarea {
   margin-bottom: 5px;
 }
 
-/* MAP */
+/* LIVE MAP & FLEET BAR */
 
 .map-panel {
-  min-height: 420px;
+  min-height: 440px;
+}
+
+.live-fleet-bar {
+  background: #fffdf6;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 13px 15px;
+  margin-bottom: 14px;
+}
+
+.fleet-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.fleet-summary-row > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.fleet-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.fleet-pill.live {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.fleet-summary-note {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.fleet-bus-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.fleet-chip {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 6px 11px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: 0.15s;
+}
+
+.fleet-chip:hover {
+  border-color: #d69e00;
+  background: #fff8df;
+}
+
+.fleet-chip .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #16a34a;
+}
+
+.fleet-chip.stale .dot {
+  background: #d97706;
 }
 
 .management-map {
-  min-height: 360px;
-  border: 1px dashed #cbd6e8;
-  border-radius: 13px;
-  background: linear-gradient(135deg, #f7f9ff, #eef4ff);
-  display: grid;
-  place-items: center;
-  padding: 25px;
-  text-align: center;
-}
-
-.map-message {
-  max-width: 530px;
-}
-
-.map-symbol {
-  font-size: 36px;
-  color: var(--blue);
-  margin-bottom: 10px;
+  width: 100%;
+  height: clamp(340px, 58vh, 620px);
+  min-height: 300px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #f3f1ea;
+  overflow: hidden;
+  z-index: 1;
 }
 
 /* ANIMATION */
@@ -629,7 +747,6 @@ textarea {
     opacity: 0;
     transform: translateY(6px);
   }
-
   to {
     opacity: 1;
     transform: translateY(0);
@@ -639,8 +756,14 @@ textarea {
 /* TABLET */
 
 @media (max-width: 900px) {
+  .topbar {
+    padding-inline: 16px;
+  }
+
   .main-content {
-    padding: 25px 20px 45px;
+    margin-left: 0;
+    width: 100%;
+    padding: 22px 18px 40px;
   }
 
   .content-grid {
@@ -653,7 +776,7 @@ textarea {
 @media (max-width: 650px) {
   .topbar {
     height: 66px;
-    padding: 0 14px;
+    padding: 0 12px;
   }
 
   .side-menu {
@@ -678,21 +801,33 @@ textarea {
   }
 
   .main-content {
-    padding: 22px 13px 35px;
+    padding: 16px 12px 28px;
   }
 
   .page-heading h1 {
-    font-size: 23px;
+    font-size: 24px;
   }
 
-  .stats,
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .form-grid,
   .route-list {
     grid-template-columns: 1fr;
   }
 
+  .stat-card {
+    padding: 13px;
+  }
+
+  .management-map {
+    height: 340px;
+    min-height: 270px;
+  }
+
   .panel {
-    padding: 17px;
+    padding: 15px;
     margin-bottom: 14px;
   }
 
@@ -705,44 +840,9 @@ textarea {
     flex-direction: column;
   }
 }
-/* Management portal: yellow/gold theme */
-:root { --blue:#d69e00; --soft:#fff8df; --bg:#faf9f5; --ink:#29261d; --muted:#777264; --line:#eee7d2; }
-.brand-mark { background:linear-gradient(145deg,#f5c542,#d69e00); color:#342800; box-shadow:0 8px 18px #d69e0030; }
-.primary-btn { background:#d69e00; color:#241c00; }
-.primary-btn:hover { background:#bd8b00; }
-.menu-toggle span { background:#66551d; }
-.menu-nav .nav-item.active, .menu-nav .nav-item:hover { background:#fff4c7; color:#725400; }
-.eyebrow { color:#a77a00; }
-input:focus, select:focus, textarea:focus { border-color:#d6a514; box-shadow:0 0 0 3px #d69e0018; }
-/* Dashboard is intentionally a short overview; detailed work lives in its own pages. */
-#homePage .content-grid { display:none; }
-#homePage > .panel { display:none; }
-.page-view { min-width:0; }
-.main-content { min-width:0; }
-.management-map { width:100%; height:clamp(320px,58vh,620px); min-height:280px; border-radius:14px; overflow:hidden; }
-.panel { padding:clamp(16px,2vw,24px); }
-.page-heading { margin-bottom:18px; }
-.stats { gap:14px; }
-.stat-card { min-width:0; }
-@media(max-width:900px) {
- .topbar { padding-inline:16px; }
- .main-content { margin-left:0; width:100%; }
+
+@media (max-width: 380px) {
+  .stats {
+    grid-template-columns: 1fr;
+  }
 }
-@media(max-width:650px) {
- .topbar { height:66px; padding:0 12px; }
- .brand-copy span { font-size:8px; }
- .manager-label { display:none; }
- .main-content { padding:16px 12px 28px; }
- .page-heading h1 { font-size:25px; }
- .stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
- .stat-card { padding:13px; }
- .management-map { height:340px; min-height:270px; }
- .form-grid { grid-template-columns:1fr; }
- .panel { padding:15px; }
-}
-@media(max-width:380px) { .stats { grid-template-columns:1fr; } }
-/* Keep the drawer above Leaflet panes and remove the unused left gutter. */
-.main-content { padding:24px clamp(14px,3vw,36px) 40px; }
-.side-menu { z-index:1100; }
-.menu-backdrop { z-index:1090; }
-.topbar { z-index:1110; }

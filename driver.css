@@ -55,21 +55,21 @@ button {
   max-width: 420px;
   background: white;
   border-radius: 18px;
-  padding: 38px;
+  padding: 36px;
   box-shadow: 0 15px 50px rgba(0, 0, 0, 0.15);
 }
 
 .login-logo {
-  width: 54px;
-  height: 54px;
+  width: 50px;
+  height: 50px;
   display: grid;
   place-items: center;
   background: var(--red);
   color: white;
   border-radius: 14px;
-  font-size: 27px;
+  font-size: 24px;
   font-weight: 800;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
 .login-tag,
@@ -84,14 +84,14 @@ button {
 
 .login-card h1 {
   font-size: 27px;
-  margin: 9px 0;
+  margin: 8px 0;
 }
 
 .login-description {
   font-size: 13px;
   color: var(--muted);
   line-height: 1.6;
-  margin-bottom: 25px;
+  margin-bottom: 22px;
 }
 
 .login-card label,
@@ -113,7 +113,7 @@ button {
   font-size: 13px;
   background: #fff;
   color: var(--text);
-  margin-bottom: 17px;
+  margin-bottom: 16px;
 }
 
 .login-card input:focus,
@@ -126,17 +126,34 @@ button {
 .login-error {
   color: var(--red);
   font-size: 12px;
+  min-height: 16px;
   margin-bottom: 10px;
 }
 
 .demo-login {
-  margin-top: 20px;
+  margin-top: 18px;
   padding: 12px;
   border-radius: 8px;
   background: var(--red-light);
   font-size: 11px;
   text-align: center;
   color: #7e2727;
+}
+
+.login-back-row {
+  margin-top: 14px;
+  text-align: center;
+}
+
+.back-portal-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.back-portal-link:hover {
+  color: var(--red);
 }
 
 /* BUTTONS */
@@ -155,6 +172,14 @@ button {
 .primary-btn:hover {
   background: var(--red-dark);
   transform: translateY(-1px);
+}
+
+.primary-btn.is-stop {
+  background: #1e293b;
+}
+
+.primary-btn.is-stop:hover {
+  background: #0f172a;
 }
 
 .login-btn {
@@ -182,12 +207,16 @@ button {
   padding: 25px 16px 18px;
 }
 
+.sidebar-backdrop {
+  display: none;
+}
+
 .sidebar-brand {
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 0 7px 25px;
-  border-bottom: 1px solid rgba(255,255,255,0.18);
+  padding: 0 7px 22px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
 }
 
 .brand-icon {
@@ -200,6 +229,7 @@ button {
   color: var(--red);
   font-size: 21px;
   font-weight: 800;
+  flex-shrink: 0;
 }
 
 .sidebar-brand h2 {
@@ -211,14 +241,14 @@ button {
   display: block;
   font-size: 10px;
   margin-top: 4px;
-  color: rgba(255,255,255,0.75);
+  color: rgba(255, 255, 255, 0.75);
 }
 
 .sidebar-profile {
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 23px 8px;
+  padding: 20px 8px;
 }
 
 .profile-avatar,
@@ -231,6 +261,7 @@ button {
   background: white;
   color: var(--red);
   font-weight: 800;
+  flex-shrink: 0;
 }
 
 .sidebar-profile strong,
@@ -244,7 +275,7 @@ button {
 
 .sidebar-profile span {
   font-size: 10px;
-  color: rgba(255,255,255,0.75);
+  color: rgba(255, 255, 255, 0.75);
   margin-top: 4px;
 }
 
@@ -253,7 +284,7 @@ button {
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 1.3px;
-  color: rgba(255,255,255,0.65);
+  color: rgba(255, 255, 255, 0.65);
 }
 
 .sidebar-nav {
@@ -268,7 +299,7 @@ button {
   gap: 13px;
   padding: 12px;
   border-radius: 8px;
-  color: rgba(255,255,255,0.82);
+  color: rgba(255, 255, 255, 0.85);
   text-decoration: none;
   font-size: 12px;
   font-weight: 600;
@@ -284,7 +315,7 @@ button {
 .nav-icon {
   width: 18px;
   text-align: center;
-  font-size: 17px;
+  font-size: 16px;
 }
 
 .sidebar-bottom {
@@ -295,21 +326,22 @@ button {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 13px 9px;
-  margin-bottom: 14px;
+  padding: 12px 10px;
+  margin-bottom: 12px;
   border-radius: 9px;
-  background: rgba(255,255,255,0.12);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .help-icon {
-  width: 27px;
-  height: 27px;
+  width: 28px;
+  height: 28px;
   display: grid;
   place-items: center;
   background: white;
   color: var(--red);
   border-radius: 50%;
   font-weight: 800;
+  flex-shrink: 0;
 }
 
 .sidebar-help strong,
@@ -318,38 +350,38 @@ button {
 }
 
 .sidebar-help strong {
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .sidebar-help small {
   font-size: 9px;
-  margin-top: 4px;
-  color: rgba(255,255,255,0.75);
+  margin-top: 3px;
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .logout-btn {
   width: 100%;
-  border: 1px solid rgba(255,255,255,0.35);
+  border: 1px solid rgba(255, 255, 255, 0.35);
   background: transparent;
   color: white;
-  padding: 11px;
+  padding: 11px 12px;
   border-radius: 8px;
   text-align: left;
   font-size: 12px;
   font-weight: 700;
-}
-
-.logout-btn span {
-  margin-right: 9px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .logout-btn:hover {
-  background: rgba(255,255,255,0.13);
+  background: rgba(255, 255, 255, 0.13);
 }
 
 .main-content {
   margin-left: 250px;
   min-height: 100vh;
+  min-width: 0;
 }
 
 .topbar {
@@ -424,7 +456,7 @@ button {
 /* WELCOME */
 
 .welcome-banner {
-  min-height: 145px;
+  min-height: 140px;
   background: linear-gradient(110deg, #a71919, #d93636);
   color: white;
   padding: 26px 30px;
@@ -437,7 +469,7 @@ button {
 }
 
 .welcome-label {
-  color: rgba(255,255,255,0.72);
+  color: rgba(255, 255, 255, 0.72);
   font-size: 9px;
 }
 
@@ -448,13 +480,13 @@ button {
 
 .welcome-banner p {
   font-size: 12px;
-  color: rgba(255,255,255,0.8);
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .welcome-symbol {
-  font-size: 65px;
+  font-size: 62px;
   opacity: 0.9;
-  margin-right: 20px;
+  margin-right: 16px;
 }
 
 .status-message {
@@ -585,13 +617,20 @@ button {
 }
 
 .live-status {
-  padding: 8px 11px;
-  background: #eaf8f0;
-  color: var(--green);
+  padding: 8px 12px;
+  background: #f1f5f9;
+  color: #475569;
   border-radius: 20px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.live-status em {
+  font-style: normal;
 }
 
 .live-status span {
@@ -599,15 +638,24 @@ button {
   height: 7px;
   display: inline-block;
   border-radius: 50%;
+  background: #94a3b8;
+}
+
+.live-status.is-live {
+  background: #eaf8f0;
+  color: var(--green);
+}
+
+.live-status.is-live span {
   background: var(--green);
-  margin-right: 5px;
+  box-shadow: 0 0 0 3px rgba(22, 134, 83, 0.2);
 }
 
 .route-info-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
-  margin-bottom: 22px;
+  margin-bottom: 20px;
 }
 
 .route-info-item {
@@ -622,10 +670,149 @@ button {
   display: block;
   font-size: 10px;
   color: var(--muted);
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .route-info-item strong {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* GPS CONTROL BOX */
+
+.gps-control-box {
+  background: #fffafa;
+  border: 1px solid #f2d5d5;
+  border-radius: 10px;
+  padding: 18px;
+  margin-bottom: 20px;
+}
+
+.gps-control-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.gps-control-header h3 {
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+.gps-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.gps-pill.offline {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.gps-pill.live {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.gps-pill.acquiring {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.gps-pill.error {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.gps-form-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gps-input-wrap {
+  flex: 1 1 240px;
+}
+
+.gps-input-wrap label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.gps-input-wrap input {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid #dfd3d3;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  background: #fff;
+  color: var(--text);
+  outline: none;
+}
+
+.gps-input-wrap input:focus {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.1);
+}
+
+.gps-btn-group {
+  flex: 0 0 auto;
+}
+
+.gps-toggle-btn {
+  min-width: 180px;
+}
+
+.gps-status-text {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.gps-status-text.error {
+  color: var(--red);
+  font-weight: 600;
+}
+
+.gps-status-text.success {
+  color: var(--green);
+  font-weight: 600;
+}
+
+.gps-telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.gps-metric {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  min-width: 0;
+}
+
+.gps-metric span {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.gps-metric strong {
   font-size: 12px;
   overflow-wrap: anywhere;
 }
@@ -649,11 +836,12 @@ button {
 }
 
 .driver-map {
-  height: 390px;
+  height: 410px;
   width: 100%;
   border-radius: 9px;
   border: 1px solid var(--border);
   background: #f1f1f1;
+  overflow: hidden;
   z-index: 1;
 }
 
@@ -709,7 +897,7 @@ button {
 }
 
 .pickup-details p {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--muted);
   margin-top: 5px;
   line-height: 1.5;
@@ -836,12 +1024,10 @@ button {
 /* TABLET */
 
 @media (max-width: 1150px) {
-  .stats-grid {
+  .stats-grid,
+  .route-info-grid,
+  .gps-telemetry-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .route-info-grid {
-    grid-template-columns: repeat(2, 1fr);
   }
 
   .content-area {
@@ -855,11 +1041,20 @@ button {
   .sidebar {
     transform: translateX(-100%);
     transition: transform 0.25s ease;
-    box-shadow: 8px 0 25px rgba(0,0,0,0.12);
+    box-shadow: 8px 0 25px rgba(0, 0, 0, 0.12);
+    z-index: 1200;
   }
 
   .sidebar.open {
     transform: translateX(0);
+  }
+
+  .sidebar-backdrop.open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 1150;
   }
 
   .main-content {
@@ -906,9 +1101,9 @@ button {
   }
 
   .welcome-banner p {
-    max-width: 230px;
+    max-width: 260px;
     line-height: 1.6;
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .welcome-symbol {
@@ -948,6 +1143,10 @@ button {
     margin-bottom: 14px;
   }
 
+  .section-heading {
+    flex-wrap: wrap;
+  }
+
   .section-heading h2 {
     font-size: 16px;
   }
@@ -957,19 +1156,28 @@ button {
   }
 
   .driver-map {
-    height: 300px;
+    height: 310px;
   }
 
   .pickup-list {
     grid-template-columns: 1fr;
   }
 
-  .route-info-grid {
+  .route-info-grid,
+  .gps-telemetry-grid {
     gap: 8px;
   }
 
   .route-info-item {
     padding: 11px;
+  }
+
+  .gps-toggle-btn {
+    width: 100%;
+  }
+
+  .gps-btn-group {
+    width: 100%;
   }
 
   .map-heading {
@@ -1000,7 +1208,8 @@ button {
     flex-direction: column;
   }
 
-  .route-info-grid {
+  .route-info-grid,
+  .gps-telemetry-grid {
     grid-template-columns: 1fr 1fr;
   }
 
@@ -1009,8 +1218,8 @@ button {
   }
 
   .live-status {
-    font-size: 9px;
-    padding: 7px 8px;
+    font-size: 10px;
+    padding: 7px 10px;
   }
 
   .count-pill {

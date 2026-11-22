@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Driver Portal</title>
+  <title>Driver Portal | Where Is My Bus</title>
 
   <link rel="stylesheet" href="driver.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -14,35 +14,35 @@
 </head>
 <body class="portal-driver">
 
- 
   <section class="login-screen" id="loginScreen">
     <div class="login-card">
-      
+      <div class="login-logo">W</div>
       <p class="login-tag">WHERE IS MY BUS</p>
       <h1>Driver Login</h1>
-     
+      <p class="login-description">Sign in to manage your route, broadcast live GPS location, and notify students.</p>
 
       <form id="loginForm">
         <label for="username">Username</label>
-        <input type="text" id="username" placeholder="Enter username" required>
+        <input type="text" id="username" placeholder="Enter username" autocomplete="username" required>
 
         <label for="password">Password</label>
-        <input type="password" id="password" placeholder="Enter password" required>
+        <input type="password" id="password" placeholder="Enter password" autocomplete="current-password" required>
 
-        <p class="login-error" id="loginError"></p>
+        <p class="login-error" id="loginError" role="alert"></p>
         <button type="submit" class="primary-btn login-btn">Sign In</button>
       </form>
 
       <div class="demo-login">
         Demo login: <strong>driver</strong> / <strong>driver123</strong>
       </div>
+      <div class="login-back-row">
+        <a href="index.html" class="back-portal-link">← Back to Portal Selector</a>
+      </div>
     </div>
   </section>
 
-  
   <div class="app-screen" id="appScreen" style="display:none;">
 
-    
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-brand">
         <div class="brand-icon">W</div>
@@ -66,7 +66,7 @@
           <span class="nav-icon">▦</span> Dashboard
         </a>
         <a href="#routeSection" class="nav-link">
-          <span class="nav-icon">⌖</span> My Route
+          <span class="nav-icon">⌖</span> My Route &amp; GPS
         </a>
         <a href="#pickupSection" class="nav-link">
           <span class="nav-icon">♧</span> Pickup Points
@@ -80,19 +80,26 @@
       </nav>
 
       <div class="sidebar-bottom">
-       
-        <button class="logout-btn" id="logoutBtn">
-           Logout
+        <div class="sidebar-help">
+          <div class="help-icon">⌖</div>
+          <div>
+            <strong>Live GPS Sync</strong>
+            <small>Firebase RTDB Enabled</small>
+          </div>
+        </div>
+        <button class="logout-btn" id="logoutBtn" type="button">
+          <span>↪</span> Logout
         </button>
       </div>
     </aside>
 
-    
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
     <main class="main-content">
 
       <header class="topbar">
         <div class="topbar-left">
-          <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">☰</button>
+          <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle menu">☰</button>
           <div>
             <p class="topbar-date">DRIVER WORKSPACE</p>
             <h1>Driver Dashboard</h1>
@@ -113,7 +120,7 @@
           <div>
             <span class="welcome-label">WELCOME BACK</span>
             <h2>Hello, <span id="welcomeName">Driver</span>!</h2>
-            <p>Here is your route information and today's pickup activity.</p>
+            <p>Here is your route information, live GPS sharing controls, and today's pickup activity.</p>
           </div>
           <div class="welcome-symbol">🚌</div>
         </section>
@@ -161,15 +168,17 @@
           </article>
         </section>
 
-        <!-- Route -->
+        <!-- Route & Live GPS Sharing -->
         <section class="content-card" id="routeSection">
           <div class="section-heading">
             <div>
               <span class="section-label">YOUR ASSIGNMENT</span>
-              <h2>Route Overview</h2>
+              <h2>Route Overview &amp; Live GPS</h2>
               <p id="driverRouteTitle">Your assigned bus route will appear here.</p>
             </div>
-            <span class="live-status"><span></span> Assigned Route</span>
+            <span class="live-status" id="liveBadgePill">
+              <span></span> <em id="liveBadgeText">GPS Offline</em>
+            </span>
           </div>
 
           <div class="route-info-grid" id="driverRouteInfo">
@@ -191,9 +200,60 @@
             </div>
           </div>
 
+          <!-- Live GPS Sharing Control Box -->
+          <div class="gps-control-box" id="gpsControlBox">
+            <div class="gps-control-header">
+              <div>
+                <span class="section-label">REAL-TIME LOCATION SHARING</span>
+                <h3>Broadcast Bus Location to Students &amp; Management</h3>
+              </div>
+              <span class="gps-pill offline" id="gpsStatePill">Offline</span>
+            </div>
+
+            <div class="gps-form-row">
+              <div class="gps-input-wrap">
+                <label for="liveBusIdInput">Bus ID (shared in Firebase)</label>
+                <input
+                  type="text"
+                  id="liveBusIdInput"
+                  placeholder="e.g. MP-04-HE-1001"
+                  autocomplete="off"
+                >
+              </div>
+              <div class="gps-btn-group">
+                <button type="button" class="primary-btn gps-toggle-btn" id="toggleTrackingBtn">
+                  Start Live Tracking
+                </button>
+              </div>
+            </div>
+
+            <p class="gps-status-text" id="gpsStatusText">
+              Press "Start Live Tracking" to share your real-time GPS position with students and management.
+            </p>
+
+            <div class="gps-telemetry-grid">
+              <div class="gps-metric">
+                <span>Coordinates</span>
+                <strong id="gpsCoords">--</strong>
+              </div>
+              <div class="gps-metric">
+                <span>GPS Accuracy</span>
+                <strong id="gpsAccuracy">--</strong>
+              </div>
+              <div class="gps-metric">
+                <span>Speed</span>
+                <strong id="gpsSpeed">--</strong>
+              </div>
+              <div class="gps-metric">
+                <span>Last Firebase Sync</span>
+                <strong id="gpsLastSync">Not started</strong>
+              </div>
+            </div>
+          </div>
+
           <div class="map-heading">
-            <h3>Route Map</h3>
-            <span>Route and student pickup locations</span>
+            <h3>Live Route Map</h3>
+            <span>Road route, stops, student pickup points &amp; your live bus marker</span>
           </div>
           <div id="driverMap" class="driver-map"></div>
         </section>
@@ -270,14 +330,17 @@
     </main>
   </div>
 
+  <script src="config.js?v=3"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
   <script src="firebase.js"></script>
   <script src="cloud-sync.js"></script>
   <script src="data.js"></script>
+  <script src="route-directions.js"></script>
+  <script src="live-map.js"></script>
   <script src="driver.js"></script>
 
 </body>

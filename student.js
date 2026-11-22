@@ -1,49 +1,48 @@
-
 (() => {
-  const $ = selector => document.querySelector(selector);
-  const PORTAL_ROLE = 'student';
+  "use strict";
+
+  const $ = (selector) => document.querySelector(selector);
+  const PORTAL_ROLE = "student";
+  const STALE_THRESHOLD_MS = 60000;
 
   const DB_KEYS = {
-    pickups: 'wimb_demo_pickups_v2',
-    notices: 'wimb_demo_notices_v2',
-    session: 'wimb_demo_session_v2',
-    management: 'wimb_management_data_v1'
+    pickups: "wimb_demo_pickups_v2",
+    notices: "wimb_demo_notices_v2",
+    session: "wimb_demo_session_v2",
+    management: "wimb_management_data_v1"
   };
 
-  function loadAppData() {
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem(DB_KEYS.management) || 'null'
-      );
+  let appData = {};
+  let buses = [];
+  let routes = [];
+  let drivers = [];
 
+  function refreshAppData() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(DB_KEYS.management) || "null");
       if (saved && Array.isArray(saved.routes) && Array.isArray(saved.buses)) {
-        return saved;
+        appData = saved;
+      } else {
+        appData = window.APP_DATA || {};
       }
     } catch (error) {
-      console.error('Could not load management data:', error);
+      console.error("Could not load management data:", error);
+      appData = window.APP_DATA || {};
     }
 
-    return window.APP_DATA || {};
+    buses = Array.isArray(appData.buses) ? appData.buses : [];
+    routes = Array.isArray(appData.routes) ? appData.routes : [];
+    drivers = Array.isArray(appData.drivers) && appData.drivers.length
+      ? appData.drivers
+      : (Array.isArray(window.APP_DATA?.drivers) ? window.APP_DATA.drivers : []);
   }
-
-  const appData = loadAppData();
-  const buses = appData.buses || [];
-  const routes = appData.routes || [];
-  const drivers = appData.drivers || [];
 
   const demoUsers = {
     student: {
-      username: 'student',
-      password: 'student123',
-      role: 'student',
-      name: 'Demo Student',
-      routeId: null
-    },
-    driver: {
-      username: 'driver',
-      password: 'driver123',
-      role: 'driver',
-      name: 'Rajesh Sharma',
+      username: "student",
+      password: "student123",
+      role: "student",
+      name: "Demo Student",
       routeId: null
     }
   };
@@ -52,18 +51,30 @@
   let selectedRouteId = null;
 
   let studentMap = null;
-  let driverMap = null;
-  let studentRouteLine = null;
-  let driverRouteLine = null;
-  let studentStopsLayer = null;
-  let studentPickupLayer = null;
-  let driverPickupsLayer = null;
-  let pickupMarker = null;
+  let pickupMap = null;
   let draftPoint = null;
+
+  // Live bus tracking subscription state
+  let trackedBusId = "";
+  let liveLocationRef = null;
+  let liveLocationHandler = null;
+  let latestBusRecord = null;
+  let staleCheckTimer = null;
+
+  // Student live GPS & purple route state
+  let studentLivePoint = null;
+  let studentGpsWatchId = null;
+  let isStudentGpsActive = false;
+  let hasFitBusAndStudent = false;
+
+  // Fleet live bus discovery
+  const discoveredLiveBuses = {};
+  const fleetWatchRefs = new Map();
+  let fleetDiscoveryStarted = false;
 
   function read(key) {
     try {
-      const value = JSON.parse(localStorage.getItem(key) || '[]');
+      const value = JSON.parse(localStorage.getItem(key) || "[]");
       return Array.isArray(value) ? value : [];
     } catch {
       return [];
@@ -75,18 +86,25 @@
   }
 
   function esc(value) {
-    return String(value ?? '').replace(/[&<>"']/g, character => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;'
+    return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
     })[character]);
+  }
+
+  function normalizeBusId(value) {
+    if (typeof window.normalizeBusId === "function") {
+      return window.normalizeBusId(value);
+    }
+    return String(value || "").trim().toUpperCase().replace(/\s+/g, "-");
   }
 
   function show(element, visible) {
     if (element) {
-      element.classList.toggle('hidden', !visible);
+      element.classList.toggle("hidden", !visible);
     }
   }
 
@@ -103,34 +121,11 @@
     ) || null;
   }
 
-  function getRouteForBus(bus) {
-    if (!bus) return null;
-
-    return routes.find(route =>
-      String(route.id) === String(bus.assignedRouteId) ||
-      String(route.assignedBusId) === String(bus.id)
-    ) || null;
-  }
-
-  function getRouteForUser() {
-    if (!currentUser) return null;
-
-    const directRoute = routeById(currentUser.routeId);
-    if (directRoute) return directRoute;
-
-    const assignedBus = buses.find(bus =>
-      String(bus.assignedDriverId) === String(currentUser.driverId) ||
-      String(bus.assignedDriverId) === String(currentUser.username)
-    );
-
-    return getRouteForBus(assignedBus);
-  }
-
   function getRouteDisplayName(route) {
-    if (!route) return 'Route not available';
+    if (!route) return "Route not available";
 
     return route.routeName ||
-      `${route.startPoint || 'Start'} ⇄ ${route.destination || 'Destination'}`;
+      `${route.startPoint || "Start"} ⇄ ${route.destination || "Destination"}`;
   }
 
   function getRouteStops(route) {
@@ -162,29 +157,20 @@
   }
 
   function getDriverName(route) {
+    const bus = getBusForRoute(route);
     const driver = getDriverForRoute(route);
-
-    if (driver) {
-      return driver.name || driver.driverName || 'Driver name unavailable';
-    }
-
-    if (
-      currentUser?.role === 'driver' &&
-      String(currentUser.routeId) === String(route?.id)
-    ) {
-      return currentUser.name;
-    }
-
-    return 'Not available in data.js';
+    return driver?.name || driver?.driverName || bus?.driverName || "Assigned on portal";
   }
 
   function getDriverPhone(route) {
+    const bus = getBusForRoute(route);
     const driver = getDriverForRoute(route);
 
     return driver?.phone ||
       driver?.phoneNumber ||
       driver?.contact ||
-      '';
+      bus?.driverPhone ||
+      "";
   }
 
   // Search route names, places, stops, landmarks, and bus numbers.
@@ -210,15 +196,15 @@
 
       const searchableText = searchableParts
         .filter(Boolean)
-        .join(' ')
+        .join(" ")
         .toLowerCase();
 
       return searchableText.includes(search);
     });
   }
 
-  function renderRouteResults(query = '') {
-    const container = $('#routeResults');
+  function renderRouteResults(query = "") {
+    const container = $("#routeResults");
     if (!container) return;
 
     if (!query.trim()) {
@@ -240,18 +226,18 @@
       const selected = String(route.id) === String(selectedRouteId);
 
       return `
-        <article class="route-result">
-          <h3>${esc(route.routeCode || 'Bus route')}</h3>
+        <article class="route-result${selected ? " selected" : ""}">
+          <h3>${esc(route.routeCode || "Bus route")}</h3>
           <p>${esc(getRouteDisplayName(route))}</p>
-          <p>Bus: ${esc(bus?.busNumber || 'Not assigned')}</p>
-          <p>Departure: ${esc(route.scheduledStartTime || 'Not set')}</p>
-          <p>Arrival: ${esc(route.scheduledArrivalTime || 'Not set')}</p>
+          <p>Bus: ${esc(bus?.busNumber || "Not assigned")}</p>
+          <p>Departure: ${esc(route.scheduledStartTime || "Not set")}</p>
+          <p>Arrival: ${esc(route.scheduledArrivalTime || "Not set")}</p>
           <button type="button" data-route-id="${esc(route.id)}">
-            ${selected ? 'Selected bus' : 'Select this bus'}
+            ${selected ? "Selected bus" : "Select this bus"}
           </button>
         </article>
       `;
-    }).join('');
+    }).join("");
   }
 
   function showRouteDetails(routeId) {
@@ -264,14 +250,14 @@
     const driverName = getDriverName(route);
     const driverPhone = getDriverPhone(route);
     const stops = getRouteStops(route);
-    const details = $('#routeDetails');
+    const details = $("#routeDetails");
 
     if (details) {
       details.innerHTML = `
         <div class="panel-heading">
           <div>
             <h2>${esc(getRouteDisplayName(route))}</h2>
-            <p class="muted">${esc(route.routeCode || '')} · College bus</p>
+            <p class="muted">${esc(route.routeCode || "")} · College bus</p>
           </div>
           <span class="pill blue-pill">Selected</span>
         </div>
@@ -279,19 +265,19 @@
         <div class="route-details-grid">
           <div class="detail-item">
             <small>Bus number</small>
-            <b>${esc(bus?.busNumber || 'Not assigned')}</b>
+            <b>${esc(bus?.busNumber || "Not assigned")}</b>
           </div>
           <div class="detail-item">
             <small>Bus model</small>
-            <b>${esc(bus?.model || 'Not available')}</b>
+            <b>${esc(bus?.model || "Not available")}</b>
           </div>
           <div class="detail-item">
             <small>Departure</small>
-            <b>${esc(route.scheduledStartTime || 'Not set')}</b>
+            <b>${esc(route.scheduledStartTime || "Not set")}</b>
           </div>
           <div class="detail-item">
             <small>Arrival</small>
-            <b>${esc(route.scheduledArrivalTime || 'Not set')}</b>
+            <b>${esc(route.scheduledArrivalTime || "Not set")}</b>
           </div>
           <div class="detail-item">
             <small>Driver</small>
@@ -301,45 +287,58 @@
             <small>Driver contact</small>
             <b>${
               driverPhone
-                ? `<a href="tel:${esc(driverPhone.replace(/\s/g, ''))}">${esc(driverPhone)}</a>`
-                : 'Not available in data.js'
+                ? `<a href="tel:${esc(driverPhone.replace(/\s/g, ""))}">${esc(driverPhone)}</a>`
+                : "Not listed"
             }</b>
           </div>
           <div class="detail-item">
             <small>Start point</small>
-            <b>${esc(route.startPoint || 'Not specified')}</b>
+            <b>${esc(route.startPoint || "Not specified")}</b>
           </div>
           <div class="detail-item">
             <small>Destination</small>
-            <b>${esc(route.destination || 'Not specified')}</b>
+            <b>${esc(route.destination || "Not specified")}</b>
           </div>
           <div class="detail-item">
             <small>Total distance</small>
-            <b>${route.totalDistanceKm != null ? `${esc(route.totalDistanceKm)} km` : 'Not available'}</b>
+            <b>${route.totalDistanceKm != null ? `${esc(route.totalDistanceKm)} km` : "Not available"}</b>
           </div>
         </div>
 
-        <h3>Bus stops</h3>
+        <h3 class="stops-heading">Bus stops (${stops.length})</h3>
         <div class="stops-list">
           ${stops.length ? stops.map(stop => `
             <div class="stop-item">
-              <strong>${esc(stop.name || 'Unnamed stop')}</strong>
-              <p>${esc(stop.landmark || '')}</p>
-              <span>${esc(stop.scheduledTime || 'Time not set')}</span>
+              <div class="stop-item-main">
+                <span class="stop-dot"></span>
+                <div>
+                  <strong>${esc(stop.name || "Unnamed stop")}</strong>
+                  ${stop.landmark ? `<p>${esc(stop.landmark)}</p>` : ""}
+                </div>
+              </div>
+              <span>${esc(stop.scheduledTime || "Time not set")}</span>
             </div>
-          `).join('') : '<p class="empty">No stops available.</p>'}
+          `).join("") : '<p class="empty">No stops available.</p>'}
         </div>
       `;
     }
 
-    renderRouteResults($('#routeSearch')?.value || '');
+    if ($("#openLiveMapLink")) {
+      $("#openLiveMapLink").classList.remove("hidden");
+    }
+
+    renderRouteResults($("#routeSearch")?.value || "");
     renderStudentNotices();
     renderManagementAnnouncements();
     updateStudentMap();
+    updatePickupMap();
     loadPickupForSelectedRoute();
 
-    if (studentMap) {
-      setTimeout(() => studentMap.invalidateSize(), 100);
+    // Auto-connect Live Bus Tracker to the bus assigned to this route
+    if (bus && (bus.busNumber || bus.id)) {
+      const normalized = normalizeBusId(bus.busNumber || bus.id);
+      if ($("#liveBusIdInput")) $("#liveBusIdInput").value = normalized;
+      subscribeToLiveBus(normalized);
     }
   }
 
@@ -349,25 +348,18 @@
   }
 
   function renderManagementAnnouncements() {
-    const studentContainer = $('#studentManagementNotices');
-    const driverContainer = $('#driverManagementNotices');
-    const route = currentUser?.role === 'driver'
-      ? getRouteForUser()
-      : routeById(selectedRouteId);
+    const studentContainer = $("#studentManagementNotices");
+    const route = routeById(selectedRouteId);
     const routeId = route?.id ?? selectedRouteId;
 
-    // Management notices are created by management.js without a sender field.
-    // Do not require a selected route to show announcements addressed to all.
-    // If a student has selected a route, show notices for that route plus all routes.
     const announcements = read(DB_KEYS.notices)
       .filter(notice => {
-        const audience = String(notice.audience || 'both').toLowerCase();
-        const audienceMatches = ['both', 'student', 'students', 'all', 'everyone'].includes(audience);
-        const noticeRoute = notice.routeId == null || notice.routeId === ''
-          ? 'all'
+        const audience = String(notice.audience || "both").toLowerCase();
+        const audienceMatches = ["both", "student", "students", "all", "everyone"].includes(audience);
+        const noticeRoute = notice.routeId == null || notice.routeId === ""
+          ? "all"
           : String(notice.routeId);
-        const routeMatches = noticeRoute === 'all' || routeId == null || noticeRoute === String(routeId);
-        // Management notices have no driverName. Exclude driver-originated alerts.
+        const routeMatches = noticeRoute === "all" || routeId == null || noticeRoute === String(routeId);
         const isManagement = !notice.driverName &&
           (!notice.sender || /management|admin/i.test(String(notice.sender)));
         return isManagement && audienceMatches && routeMatches;
@@ -378,28 +370,32 @@
     const markup = announcements.length
       ? announcements.map(notice => `
           <article class="notice">
-            <h3>${esc(notice.title || 'Management announcement')}</h3>
-            <p>${esc(notice.body || notice.message || '')}</p>
-            <small>Management · ${esc(notice.createdAt || notice.date || '')}</small>
+            <h3>${esc(notice.title || "Management announcement")}</h3>
+            <p>${esc(notice.body || notice.message || "")}</p>
+            <small>Management · ${esc(notice.createdAt || notice.date || "")}</small>
           </article>
-        `).join('')
+        `).join("")
       : '<p class="empty">No management announcements available.</p>';
 
     if (studentContainer) studentContainer.innerHTML = markup;
-    if (driverContainer) driverContainer.innerHTML = markup;
   }
 
   function renderStudentNotices() {
-    const container = $('#studentNotices');
-    if (!container || !selectedRouteId) return;
+    const container = $("#studentNotices");
+    if (!container) return;
+
+    if (!selectedRouteId) {
+      container.innerHTML = '<p class="empty">Select a bus to view route notices.</p>';
+      return;
+    }
 
     const notices = read(DB_KEYS.notices)
       .filter(notice =>
         (String(notice.routeId) === String(selectedRouteId) ||
-          notice.routeId === 'all') &&
+          notice.routeId === "all") &&
         (!notice.audience ||
-          notice.audience === 'student' ||
-          notice.audience === 'both')
+          notice.audience === "student" ||
+          notice.audience === "both")
       )
       .reverse();
 
@@ -408,210 +404,499 @@
           <article class="notice">
             <h3>${esc(notice.title)}</h3>
             <p>${esc(notice.body)}</p>
-            <small>${esc(notice.driverName || notice.sender || 'Management')} · ${esc(notice.date || '')}</small>
+            <small>${esc(notice.driverName || notice.sender || "Management")} · ${esc(notice.date || notice.createdAt || "")}</small>
           </article>
-        `).join('')
+        `).join("")
       : '<p class="empty">No notices for this route yet.</p>';
   }
 
-  // LOGIN
+  /* LIVE BUS LOCATION SUBSCRIPTION (FIREBASE RTDB + DUAL-CHANNEL SYNC) */
 
-  function login(event) {
-    event.preventDefault();
+  function setTrackerStatus(mode, pillLabel, messageText) {
+    const pill = $("#liveBusPill");
+    const msg = $("#liveBusMessage");
+    if (pill) {
+      pill.className = "tracker-pill " + mode;
+      pill.textContent = pillLabel;
+    }
+    if (msg && messageText) {
+      msg.textContent = messageText;
+    }
+  }
 
-    const username = $('#username')?.value.trim().toLowerCase();
-    const password = $('#password')?.value;
-    const user = demoUsers[username];
+  function updateTrackerTelemetry(record, ageMs) {
+    const ageEl = $("#liveBusAge");
+    const accEl = $("#liveBusAccuracy");
+    const spdEl = $("#liveBusSpeed");
 
-    if (!user || user.password !== password || user.role !== PORTAL_ROLE) {
-      if ($('#loginError')) {
-        $('#loginError').textContent = 'Use the student demo account shown below.';
+    if (!record) {
+      if (ageEl) ageEl.textContent = "--";
+      if (accEl) accEl.textContent = "--";
+      if (spdEl) spdEl.textContent = "--";
+      return;
+    }
+
+    if (ageEl) {
+      ageEl.textContent = typeof window.formatRelativeAge === "function"
+        ? window.formatRelativeAge(record.updatedAt)
+        : Math.max(0, Math.round(ageMs / 1000)) + "s ago";
+    }
+    if (accEl) {
+      accEl.textContent = Number.isFinite(Number(record.accuracy))
+        ? "±" + Math.round(Number(record.accuracy)) + " m"
+        : "--";
+    }
+    if (spdEl) {
+      const sp = Number(record.speed);
+      spdEl.textContent = Number.isFinite(sp) && sp >= 0
+        ? Math.round(sp * 3.6) + " km/h"
+        : "0 km/h";
+    }
+  }
+
+  function refreshPurpleBusStudentRoute() {
+    const distEl = $("#busStudentDistance");
+    if (!studentMap) return;
+
+    const busLat = Number(latestBusRecord?.latitude ?? latestBusRecord?.lat);
+    const busLng = Number(latestBusRecord?.longitude ?? latestBusRecord?.lng);
+    const hasBusCoords = Number.isFinite(busLat) && Number.isFinite(busLng);
+    const hasStudentCoords =
+      studentLivePoint &&
+      Number.isFinite(Number(studentLivePoint.lat)) &&
+      Number.isFinite(Number(studentLivePoint.lng));
+
+    if (!hasBusCoords || !hasStudentCoords) {
+      studentMap.clearBusToStudentRoute();
+      if (distEl) {
+        distEl.textContent = hasStudentCoords
+          ? "Track a live bus"
+          : hasBusCoords
+            ? "Enable My Location"
+            : "--";
       }
       return;
     }
 
-    currentUser = { ...user };
+    const busPos = { lat: busLat, lng: busLng };
+    if (!hasFitBusAndStudent) {
+      hasFitBusAndStudent = true;
+      studentMap.fitPoints([busPos, studentLivePoint]);
+    }
 
-    if (user.role === 'driver') {
-      const bus = buses.find(item =>
-        item.assignedDriverId &&
-        drivers.some(driver =>
-          String(driver.id) === String(item.assignedDriverId) &&
-          String(driver.username || '').toLowerCase() === username
-        )
+    if (distEl && (distEl.textContent === "--" || distEl.textContent === "Enable My Location" || distEl.textContent === "Track a live bus")) {
+      distEl.textContent = "Calculating...";
+    }
+
+    studentMap.setBusToStudentRoute(busPos, studentLivePoint, (metrics) => {
+      if (!distEl || !metrics) return;
+      distEl.textContent = metrics.durationText
+        ? `${metrics.distanceText} (${metrics.durationText})`
+        : metrics.distanceText;
+    });
+  }
+
+  function renderLiveBusOnMap(record) {
+    if (!trackedBusId) return;
+
+    if (!record) {
+      setTrackerStatus(
+        "offline",
+        "No Signal",
+        `Waiting for live GPS signal from bus ${trackedBusId}...`
+      );
+      updateTrackerTelemetry(null, 0);
+      studentMap?.setBusMarkers([], {});
+      refreshPurpleBusStudentRoute();
+      return;
+    }
+
+    const lat = Number(record.latitude ?? record.lat);
+    const lng = Number(record.longitude ?? record.lng);
+    const updatedAt = Number(record.updatedAt || 0);
+    const activeFlag = Boolean(record.isActive ?? record.active);
+
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      setTrackerStatus("offline", "Invalid GPS", `Bus ${trackedBusId} has no valid coordinates.`);
+      updateTrackerTelemetry(null, 0);
+      studentMap?.setBusMarkers([], {});
+      refreshPurpleBusStudentRoute();
+      return;
+    }
+
+    const ageMs = Date.now() - updatedAt;
+    const isFresh = activeFlag && updatedAt > 0 && ageMs <= STALE_THRESHOLD_MS;
+
+    if (!activeFlag) {
+      setTrackerStatus(
+        "offline",
+        "Offline",
+        `Bus ${trackedBusId} is currently offline (last updated ${window.formatRelativeAge ? window.formatRelativeAge(updatedAt) : "earlier"}).`
+      );
+    } else if (!isFresh) {
+      setTrackerStatus(
+        "stale",
+        "Stale Signal",
+        `Last GPS update for ${trackedBusId} was over 1 minute ago (${window.formatRelativeAge ? window.formatRelativeAge(updatedAt) : "stale"}).`
+      );
+    } else {
+      setTrackerStatus(
+        "live",
+        "Live GPS",
+        `Tracking bus ${trackedBusId} in real time.`
+      );
+    }
+
+    updateTrackerTelemetry({ ...record, updatedAt }, ageMs);
+
+    const followBus = Boolean($("#followBusToggle")?.checked) && !studentLivePoint;
+    const speedKmh = Number.isFinite(Number(record.speed))
+      ? Math.round(Number(record.speed) * 3.6) + " km/h"
+      : "0 km/h";
+
+    if (studentMap) {
+      studentMap.setBusMarkers([{
+        key: trackedBusId,
+        busId: trackedBusId,
+        label: trackedBusId,
+        latitude: lat,
+        longitude: lng,
+        isLive: isFresh,
+        infoHtml:
+          '<div style="font-family:Inter,Arial,sans-serif;font-size:12px;line-height:1.5;">' +
+          "<strong>Bus " + esc(trackedBusId) + "</strong><br>" +
+          "Status: " + (isFresh ? "Live" : activeFlag ? "Stale" : "Offline") + "<br>" +
+          "Speed: " + esc(speedKmh) + "<br>" +
+          "Last update: " + esc(window.formatRelativeAge ? window.formatRelativeAge(updatedAt) : "") +
+          "</div>"
+      }], { followFirst: followBus });
+    }
+
+    refreshPurpleBusStudentRoute();
+  }
+
+  function applyIncomingBusRecord(record) {
+    if (!record) return;
+    const incomingTs = Number(record.updatedAt || 0);
+    const currentTs = Number(latestBusRecord?.updatedAt || 0);
+    if (!latestBusRecord || incomingTs >= currentTs) {
+      latestBusRecord = record;
+      renderLiveBusOnMap(latestBusRecord);
+    }
+  }
+
+  function detachLiveBusListener() {
+    if (liveLocationRef && liveLocationHandler) {
+      liveLocationRef.off("value", liveLocationHandler);
+    }
+    liveLocationRef = null;
+    liveLocationHandler = null;
+    if (staleCheckTimer) {
+      clearInterval(staleCheckTimer);
+      staleCheckTimer = null;
+    }
+  }
+
+  async function subscribeToLiveBus(busIdInput) {
+    const normalized = normalizeBusId(busIdInput);
+    if (!normalized) {
+      setTrackerStatus("offline", "Offline", "Enter a Bus ID (e.g. MP-04-HE-1001) to track.");
+      return;
+    }
+
+    detachLiveBusListener();
+    trackedBusId = normalized;
+    latestBusRecord = null;
+    hasFitBusAndStudent = false;
+    if ($("#liveBusIdInput")) $("#liveBusIdInput").value = normalized;
+    renderActiveBusChips();
+    setTrackerStatus("connecting", "Connecting...", `Connecting to live GPS feed for ${normalized}...`);
+
+    // Check dual-channel local sync immediately
+    if (window.WIMBLiveSync) {
+      const localRec = window.WIMBLiveSync.readBus(normalized);
+      if (localRec) {
+        applyIncomingBusRecord(localRec);
+      }
+    }
+
+    if (window.database) {
+      if (typeof window.ensureFirebaseAuth === "function") {
+        await window.ensureFirebaseAuth();
+      }
+
+      liveLocationRef = window.database.ref("liveLocations/" + normalized);
+      liveLocationHandler = (snapshot) => {
+        const val = snapshot.val();
+        if (val) {
+          applyIncomingBusRecord(val);
+        } else if (!latestBusRecord) {
+          renderLiveBusOnMap(null);
+        }
+      };
+
+      liveLocationRef.on("value", liveLocationHandler, (err) => {
+        console.warn("[WIMB student tracker] Firebase read note:", err?.message || err);
+        if (!latestBusRecord) {
+          setTrackerStatus("offline", "Read Error", "Could not subscribe to live location: " + (err?.message || ""));
+        }
+      });
+    } else if (!latestBusRecord) {
+      setTrackerStatus("offline", "Unavailable", "Firebase Database is not configured.");
+    }
+
+    staleCheckTimer = setInterval(() => {
+      if (latestBusRecord) {
+        renderLiveBusOnMap(latestBusRecord);
+      }
+    }, 5000);
+  }
+
+  function renderActiveBusChips() {
+    const box = $("#studentActiveBusChips");
+    if (!box) return;
+
+    const now = Date.now();
+    const active = Object.entries(discoveredLiveBuses)
+      .map(([id, rec]) => ({ id: normalizeBusId(rec?.busId || id), rec }))
+      .filter(({ rec }) =>
+        rec &&
+        Boolean(rec.isActive ?? rec.active) &&
+        Number.isFinite(Number(rec.latitude ?? rec.lat)) &&
+        Number.isFinite(Number(rec.longitude ?? rec.lng)) &&
+        (now - Number(rec.updatedAt || 0)) <= 300000
       );
 
-      const route = getRouteForBus(bus);
-      if (route) currentUser.routeId = route.id;
-      else currentUser.routeId = user.routeId || routes[0]?.id || null;
+    if (!active.length) {
+      box.classList.add("hidden");
+      box.innerHTML = "";
+      return;
     }
 
-    localStorage.setItem(DB_KEYS.session, JSON.stringify(currentUser));
+    box.classList.remove("hidden");
+    box.innerHTML =
+      '<span style="font-size:11px;font-weight:700;color:#475467;">Active buses:</span>' +
+      active.map(({ id, rec }) => {
+        const isSelected = id === trackedBusId;
+        const age = window.formatRelativeAge ? window.formatRelativeAge(rec.updatedAt) : "";
+        return `<button type="button" class="live-bus-chip${isSelected ? " selected" : ""}" data-live-bus="${esc(id)}">🚌 ${esc(id)} (${esc(age)})</button>`;
+      }).join("");
 
-    if ($('#loginError')) $('#loginError').textContent = '';
-
-    openApp();
+    // Auto-connect if student hasn't picked a bus yet and an active live bus appears
+    if (!trackedBusId && active.length === 1) {
+      subscribeToLiveBus(active[0].id);
+    }
   }
 
-  function logout() {
-    currentUser = null;
-    localStorage.removeItem(DB_KEYS.session);
-    destroyMaps();
-
-    show($('#appScreen'), false);
-    show($('#loginScreen'), true);
-
-    if ($('#password')) $('#password').value = '';
-  }
-
-  function openApp() {
-    if (!currentUser) return;
-
-    show($('#loginScreen'), false);
-    show($('#appScreen'), true);
-    show($('#studentPage'), currentUser.role === 'student');
-    show($('#driverPage'), currentUser.role === 'driver');
-
-    if ($('#userName')) $('#userName').textContent = currentUser.name;
-
-    if ($('#userRole')) {
-      $('#userRole').textContent =
-        currentUser.role === 'student' ? 'Student account' : 'Driver account';
-    }
-
-    if ($('#userBadge')) {
-      $('#userBadge').textContent =
-        currentUser.role === 'student' ? 'S' : 'D';
-    }
-
-    if (currentUser.role === 'student') {
-      // Ensure the Home page is visible after login/session restoration.
-      if (window.activateStudentPage) window.activateStudentPage(location.hash.slice(1) || 'homeSection', false);
-      selectedRouteId = null;
-
-      if ($('#routeSearch')) $('#routeSearch').value = '';
-      renderRouteResults('');
-      renderManagementAnnouncements();
-
-      if ($('#routeDetails')) {
-        $('#routeDetails').innerHTML =
-          '<p class="empty">Search for a place and select a bus to see its details.</p>';
-      }
-
-      if ($('#studentNotices')) {
-        $('#studentNotices').innerHTML =
-          '<p class="empty">Select a bus to view route notices.</p>';
-      }
-
-      setTimeout(initStudentMap, 120);
+  function recordDiscoveredBus(busId, val) {
+    const key = normalizeBusId(busId);
+    if (!key) return;
+    if (!val) {
+      delete discoveredLiveBuses[key];
     } else {
-      const route = getRouteForUser();
-
-      if (!route && routes.length) {
-        currentUser.routeId = routes[0].id;
+      const prevTs = Number(discoveredLiveBuses[key]?.updatedAt || 0);
+      const nextTs = Number(val.updatedAt || 0);
+      if (!discoveredLiveBuses[key] || nextTs >= prevTs) {
+        discoveredLiveBuses[key] = val;
       }
+    }
+    if (trackedBusId && key === trackedBusId && val) {
+      applyIncomingBusRecord(val);
+    }
+    renderActiveBusChips();
+  }
 
-      renderDriver();
-      setTimeout(initDriverMap, 120);
+  async function startFleetDiscovery() {
+    if (fleetDiscoveryStarted) return;
+    fleetDiscoveryStarted = true;
+
+    if (window.WIMBLiveSync) {
+      Object.entries(window.WIMBLiveSync.readAll()).forEach(([k, v]) => recordDiscoveredBus(k, v));
+      window.WIMBLiveSync.subscribe((all) => {
+        Object.entries(all || {}).forEach(([k, v]) => recordDiscoveredBus(k, v));
+      });
+    }
+
+    if (window.database) {
+      if (typeof window.ensureFirebaseAuth === "function") {
+        await window.ensureFirebaseAuth();
+      }
+      buses.forEach(bus => {
+        const id = normalizeBusId(bus.busNumber || bus.id);
+        if (!id || fleetWatchRefs.has(id)) return;
+        const ref = window.database.ref("liveLocations/" + id);
+        const handler = (snap) => recordDiscoveredBus(id, snap.val());
+        ref.on("value", handler, () => {});
+        fleetWatchRefs.set(id, { ref, handler });
+      });
     }
   }
 
-  // MAP HELPERS
+  /* STUDENT MOBILE / DEVICE LIVE GPS */
 
-  function createMap(elementId, route) {
-    if (!window.L || !document.getElementById(elementId)) return null;
-
-    const path = getRoutePath(route);
-    const initialPoint = path.length ? path[0] : [23.2599, 77.4126];
-
-    const map = L.map(elementId).setView(initialPoint, 10);
-
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors'
-    }).addTo(map);
-
-    return map;
+  function updateStudentGpsUi(statusText, active) {
+    const btn = $("#toggleStudentGpsBtn");
+    const statusEl = $("#studentGpsStatus");
+    if (btn) {
+      btn.textContent = active ? "📍 My GPS Active" : "📍 Share My Location";
+      btn.classList.toggle("is-active", active);
+    }
+    if (statusEl && statusText) {
+      statusEl.textContent = statusText;
+    }
   }
 
-  // One student map is used for route viewing and pickup selection.
+  function onStudentGpsSuccess(position) {
+    if (!isStudentGpsActive || !position || !position.coords) return;
+    const c = position.coords;
+    studentLivePoint = {
+      lat: Number(c.latitude),
+      lng: Number(c.longitude),
+      accuracy: Number(c.accuracy ?? 0)
+    };
 
-  function initStudentMap() {
-    if (!window.L || !$('#studentMap')) return;
+    updateStudentGpsUi("Active (±" + Math.round(studentLivePoint.accuracy) + " m)", true);
+    studentMap?.setStudentLocationMarker(studentLivePoint);
+    refreshPurpleBusStudentRoute();
+  }
 
-    if ($('#pickupMap')) {
-      $('#pickupMap').classList.add('hidden');
+  function onStudentGpsError(err) {
+    if (err && err.code === 3 && studentLivePoint) return;
+    let msg = "GPS unavailable";
+    if (err && err.code === 1) msg = "Permission denied";
+    else if (err && err.code === 2) msg = "Location off";
+    else if (err && err.code === 3) msg = "Timed out";
+    updateStudentGpsUi(msg, isStudentGpsActive);
+  }
+
+  function startStudentGps() {
+    if (!navigator.geolocation) {
+      updateStudentGpsUi("Unsupported", false);
+      return;
+    }
+    if (isStudentGpsActive) return;
+
+    isStudentGpsActive = true;
+    hasFitBusAndStudent = false;
+    updateStudentGpsUi("Acquiring...", true);
+
+    navigator.geolocation.getCurrentPosition(
+      onStudentGpsSuccess,
+      () => {},
+      { enableHighAccuracy: false, maximumAge: 15000, timeout: 8000 }
+    );
+
+    studentGpsWatchId = navigator.geolocation.watchPosition(
+      onStudentGpsSuccess,
+      onStudentGpsError,
+      { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 }
+    );
+  }
+
+  function stopStudentGps() {
+    if (studentGpsWatchId !== null && navigator.geolocation) {
+      navigator.geolocation.clearWatch(studentGpsWatchId);
+      studentGpsWatchId = null;
+    }
+    isStudentGpsActive = false;
+    studentLivePoint = null;
+    hasFitBusAndStudent = false;
+    updateStudentGpsUi("Off", false);
+    studentMap?.setStudentLocationMarker(null);
+    studentMap?.clearBusToStudentRoute();
+    refreshPurpleBusStudentRoute();
+  }
+
+  function toggleStudentGps() {
+    if (isStudentGpsActive) {
+      stopStudentGps();
+    } else {
+      startStudentGps();
+    }
+  }
+
+  function maybeAutoStartStudentGps() {
+    if (isStudentGpsActive || !navigator.permissions || !navigator.permissions.query) return;
+    navigator.permissions.query({ name: "geolocation" }).then((status) => {
+      if (status && status.state === "granted") {
+        startStudentGps();
+      }
+    }).catch(() => {});
+  }
+
+  /* MAPS INITIALIZATION (SEPARATE STUDENT LIVE MAP & PICKUP MAP) */
+
+  function initMaps() {
+    if (!window.WIMBMap) return;
+
+    if (!studentMap && $("#studentMap")) {
+      studentMap = window.WIMBMap.create("studentMap", {
+        center: { lat: 23.2599, lng: 77.4126 },
+        zoom: 12
+      });
     }
 
-    const firstRoute = routes.find(route => getRoutePath(route).length);
+    if (!pickupMap && $("#pickupMap")) {
+      pickupMap = window.WIMBMap.create("pickupMap", {
+        center: { lat: 23.2599, lng: 77.4126 },
+        zoom: 12
+      });
 
-    if (!studentMap) {
-      studentMap = createMap('studentMap', firstRoute);
-      if (!studentMap) return;
-
-      studentStopsLayer = L.layerGroup().addTo(studentMap);
-      studentPickupLayer = L.layerGroup().addTo(studentMap);
-
-      studentMap.on('click', event => {
+      pickupMap.onClick((point) => {
         if (!selectedRouteId) {
-          if ($('#pickupMessage')) {
-            $('#pickupMessage').textContent = 'Search for a place and select a bus first.';
+          if ($("#pickupMessage")) {
+            $("#pickupMessage").textContent = "Search for a place and select a bus first.";
           }
           return;
         }
-
-        setDraftPoint(event.latlng);
+        setDraftPoint(point, true);
       });
     }
 
     if (selectedRouteId) {
       updateStudentMap();
+      updatePickupMap();
       loadPickupForSelectedRoute();
     }
 
-    setTimeout(() => studentMap?.invalidateSize(), 100);
+    setTimeout(() => {
+      studentMap?.resize();
+      pickupMap?.resize();
+    }, 150);
   }
 
   function updateStudentMap() {
     if (!studentMap) return;
-
-    if (studentRouteLine) {
-      studentMap.removeLayer(studentRouteLine);
-      studentRouteLine = null;
+    const route = routeById(selectedRouteId);
+    if (!route) {
+      studentMap.clearRoute();
+      return;
     }
 
-    studentStopsLayer?.clearLayers();
-
-    const route = routeById(selectedRouteId);
-    if (!route) return;
-
-    const path = getRoutePath(route);
-    if (!path.length) return;
-
-    studentRouteLine = L.polyline(path, {
-      color: '#2563eb',
-      weight: 5
-    }).addTo(studentMap);
-
-    getRouteStops(route).forEach(stop => {
-      if (stop.lat == null || stop.lng == null) return;
-
-      L.circleMarker([Number(stop.lat), Number(stop.lng)], {
-        radius: 5,
-        color: '#ffffff',
-        weight: 2,
-        fillColor: '#2563eb',
-        fillOpacity: 1
-      })
-        .addTo(studentStopsLayer)
-        .bindTooltip(esc(stop.name || 'Bus stop'));
+    studentMap.setRoute(getRouteStops(route), {
+      color: "#c62828",
+      followRoads: true,
+      fitBounds: true
     });
+  }
 
-    studentMap.fitBounds(studentRouteLine.getBounds(), { padding: [20, 20] });
+  function updatePickupMap() {
+    if (!pickupMap) return;
+    const route = routeById(selectedRouteId);
+    if (!route) {
+      pickupMap.clearRoute();
+      return;
+    }
+
+    pickupMap.setRoute(getRouteStops(route), {
+      color: "#2563eb",
+      followRoads: true,
+      fitBounds: true
+    });
   }
 
   function loadPickupForSelectedRoute() {
-    if (!studentMap || !selectedRouteId || !currentUser) return;
+    if (!selectedRouteId || !currentUser) return;
 
     const route = routeById(selectedRouteId);
     if (!getRoutePath(route).length) return;
@@ -624,29 +909,25 @@
     if (existing) {
       draftPoint = [Number(existing.lat), Number(existing.lng)];
 
-      if ($('#pickupLabel')) $('#pickupLabel').value = existing.label || '';
-      if ($('#pickupLandmark')) $('#pickupLandmark').value = existing.landmark || '';
+      if ($("#pickupLabel")) $("#pickupLabel").value = existing.label || "";
+      if ($("#pickupLandmark")) $("#pickupLandmark").value = existing.landmark || "";
 
-      if ($('#myPickup')) {
-        $('#myPickup').textContent =
-          `Your saved pickup: ${existing.label || 'Pickup point'} ` +
+      if ($("#myPickup")) {
+        $("#myPickup").textContent =
+          `Your saved pickup: ${existing.label || "Pickup point"} ` +
           `(${Number(existing.lat).toFixed(5)}, ${Number(existing.lng).toFixed(5)})`;
       }
 
       setDraftPoint({ lat: draftPoint[0], lng: draftPoint[1] }, false);
     } else {
       draftPoint = null;
+      pickupMap?.setDraftMarker(null);
 
-      if (pickupMarker) {
-        studentMap.removeLayer(pickupMarker);
-        pickupMarker = null;
-      }
+      if ($("#pickupLabel")) $("#pickupLabel").value = "";
+      if ($("#pickupLandmark")) $("#pickupLandmark").value = "";
 
-      if ($('#pickupLabel')) $('#pickupLabel').value = '';
-      if ($('#pickupLandmark')) $('#pickupLandmark').value = '';
-
-      if ($('#myPickup')) {
-        $('#myPickup').textContent = 'Click the selected route on the map to choose your pickup point.';
+      if ($("#myPickup")) {
+        $("#myPickup").textContent = "Click the selected route on the map above to choose your pickup point.";
       }
     }
   }
@@ -678,13 +959,15 @@
 
   function snapToRoute(point) {
     const route = routeById(selectedRouteId);
-    const path = getRoutePath(route);
+    const roadPath = pickupMap && typeof pickupMap.getRoutePath === "function"
+      ? pickupMap.getRoutePath()
+      : [];
+    const path = Array.isArray(roadPath) && roadPath.length >= 2
+      ? roadPath
+      : getRoutePath(route);
 
     if (!path.length) return null;
-
-    if (path.length === 1) {
-      return { lat: path[0][0], lng: path[0][1] };
-    }
+    if (path.length === 1) return { lat: path[0][0], lng: path[0][1] };
 
     let best = null;
     let bestDistance = Infinity;
@@ -692,8 +975,7 @@
     for (let i = 0; i < path.length - 1; i++) {
       const candidate = nearestOnSegment(point, path[i], path[i + 1]);
       const dLat = candidate.lat - point.lat;
-      const dLng = (candidate.lng - point.lng) *
-        Math.cos(point.lat * Math.PI / 180);
+      const dLng = (candidate.lng - point.lng) * Math.cos(point.lat * Math.PI / 180);
       const distance = dLat * dLat + dLng * dLng;
 
       if (distance < bestDistance) {
@@ -706,77 +988,96 @@
   }
 
   function setDraftPoint(point, pan = true) {
-    if (!studentMap || !selectedRouteId) return;
+    if (!pickupMap || !selectedRouteId) return;
 
     const snapped = snapToRoute(point);
     if (!snapped) return;
 
     draftPoint = [snapped.lat, snapped.lng];
 
-    if (!pickupMarker) {
-      pickupMarker = L.marker(draftPoint, { draggable: true }).addTo(studentMap);
-
-      pickupMarker.on('drag', event => {
-        const snappedPoint = snapToRoute(event.target.getLatLng());
-        if (!snappedPoint) return;
-
-        event.target.setLatLng(snappedPoint);
-        draftPoint = [snappedPoint.lat, snappedPoint.lng];
-      });
-
-      pickupMarker.on('dragend', event => {
-        const snappedPoint = snapToRoute(event.target.getLatLng());
-        if (!snappedPoint) return;
-
-        event.target.setLatLng(snappedPoint);
-        draftPoint = [snappedPoint.lat, snappedPoint.lng];
-      });
-    } else {
-      pickupMarker.setLatLng(draftPoint);
-
-      if (!studentMap.hasLayer(pickupMarker)) {
-        pickupMarker.addTo(studentMap);
+    pickupMap.setDraftMarker(snapped, {
+      pan: pan,
+      label: $("#pickupLabel")?.value.trim() || "Pickup Point",
+      snapFn: snapToRoute,
+      onChange: (nextPoint) => {
+        draftPoint = [nextPoint.lat, nextPoint.lng];
+        if ($("#pickupMessage")) {
+          $("#pickupMessage").textContent =
+            `Pickup pin adjusted to ${nextPoint.lat.toFixed(5)}, ${nextPoint.lng.toFixed(5)} on route. Click Save to submit.`;
+        }
       }
-    }
+    });
 
-    pickupMarker.bindTooltip('Your proposed pickup point');
-
-    if (pan) studentMap.panTo(draftPoint);
-
-    if ($('#pickupMessage')) {
-      $('#pickupMessage').textContent =
-        'Pickup pin placed on the selected route. Save to submit it.';
+    if ($("#pickupMessage")) {
+      $("#pickupMessage").textContent =
+        `Pickup pin placed at ${snapped.lat.toFixed(5)}, ${snapped.lng.toFixed(5)} on the route. Save to submit it.`;
     }
   }
 
+  function snapPickupToMyGps() {
+    if (!selectedRouteId) {
+      if ($("#pickupMessage")) {
+        $("#pickupMessage").textContent = "Search for a place and select a bus first.";
+      }
+      return;
+    }
+    if (!navigator.geolocation) {
+      if ($("#pickupMessage")) {
+        $("#pickupMessage").textContent = "Geolocation is not supported on this device.";
+      }
+      return;
+    }
+    if ($("#pickupMessage")) {
+      $("#pickupMessage").textContent = "Getting your GPS location to snap onto the route...";
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setDraftPoint({ lat: pos.coords.latitude, lng: pos.coords.longitude }, true);
+      },
+      (err) => {
+        if ($("#pickupMessage")) {
+          $("#pickupMessage").textContent = "Could not acquire GPS (" + (err?.message || "permission denied") + "). Click on the route line instead.";
+        }
+      },
+      { enableHighAccuracy: true, maximumAge: 10000, timeout: 10000 }
+    );
+  }
+
   function resetPickupPin() {
+    if (!selectedRouteId) {
+      if ($("#pickupMessage")) {
+        $("#pickupMessage").textContent = "Search for a place and select a bus first.";
+      }
+      return;
+    }
+
     const path = getRoutePath(routeById(selectedRouteId));
     if (!path.length) return;
 
     const point = path[Math.min(2, path.length - 1)];
-    setDraftPoint({ lat: point[0], lng: point[1] });
+    setDraftPoint({ lat: point[0], lng: point[1] }, true);
 
-    if ($('#pickupMessage')) {
-      $('#pickupMessage').textContent =
-        'Pin reset to the selected route. Drag it to adjust.';
+    if ($("#pickupMessage")) {
+      $("#pickupMessage").textContent =
+        "Pin reset to the selected route. Drag it to adjust.";
     }
   }
 
   function savePickup(event) {
     event.preventDefault();
 
-    if (!currentUser || currentUser.role !== 'student') return;
+    if (!currentUser || currentUser.role !== "student") return;
 
     if (!selectedRouteId || !routeById(selectedRouteId)) {
-      if ($('#pickupMessage')) {
-        $('#pickupMessage').textContent = 'Search for a place and select a bus first.';
+      if ($("#pickupMessage")) {
+        $("#pickupMessage").textContent = "Search for a place and select a bus first.";
       }
       return;
     }
 
     if (!draftPoint) {
-      if ($('#pickupMessage')) {
-        $('#pickupMessage').textContent = 'Choose a pickup point on the map first.';
+      if ($("#pickupMessage")) {
+        $("#pickupMessage").textContent = "Click the map to choose a pickup point first.";
       }
       return;
     }
@@ -793,8 +1094,8 @@
       studentUsername: currentUser.username,
       studentName: currentUser.name,
       routeId: selectedRouteId,
-      label: $('#pickupLabel')?.value.trim() || 'My pickup point',
-      landmark: $('#pickupLandmark')?.value.trim() || '',
+      label: $("#pickupLabel")?.value.trim() || "My pickup point",
+      landmark: $("#pickupLandmark")?.value.trim() || "",
       lat: draftPoint[0],
       lng: draftPoint[1],
       updatedAt: new Date().toLocaleString()
@@ -805,356 +1106,344 @@
 
     write(DB_KEYS.pickups, pickups);
 
-    if ($('#pickupMessage')) {
-      $('#pickupMessage').textContent = 'Pickup point saved for the selected route.';
+    if ($("#pickupMessage")) {
+      $("#pickupMessage").textContent = "Pickup point saved for the selected route.";
     }
 
-    if ($('#myPickup')) {
-      $('#myPickup').textContent =
+    if ($("#myPickup")) {
+      $("#myPickup").textContent =
         `Your saved pickup: ${pickup.label} ` +
         `(${pickup.lat.toFixed(5)}, ${pickup.lng.toFixed(5)})`;
     }
   }
 
-  // DRIVER MAP
+  /* LOGIN / LOGOUT */
 
-  function initDriverMap() {
-    if (!window.L) return;
-
-    const route = getRouteForUser();
-    if (!route || !getRoutePath(route).length) return;
-
-    if (!driverMap) {
-      driverMap = createMap('driverMap', route);
-      if (!driverMap) return;
-
-      driverPickupsLayer = L.layerGroup().addTo(driverMap);
-    }
-
-    renderDriverMap();
-    setTimeout(() => driverMap?.invalidateSize(), 100);
-  }
-
-  function renderDriverMap() {
-    if (!driverMap) return;
-
-    const route = getRouteForUser();
-    if (!route) return;
-
-    const path = getRoutePath(route);
-    if (!path.length) return;
-
-    if (driverRouteLine) driverMap.removeLayer(driverRouteLine);
-    driverPickupsLayer?.clearLayers();
-
-    driverRouteLine = L.polyline(path, {
-      color: '#2563eb',
-      weight: 5
-    }).addTo(driverMap);
-
-    const pickups = read(DB_KEYS.pickups)
-      .filter(pickup => String(pickup.routeId) === String(route.id));
-
-    pickups.forEach(pickup => {
-      L.marker([Number(pickup.lat), Number(pickup.lng)])
-        .addTo(driverPickupsLayer)
-        .bindPopup(`
-          <b>${esc(pickup.label)}</b><br>
-          ${esc(pickup.studentName)}<br>
-          ${esc(pickup.landmark || 'No extra instructions')}<br>
-          <small>${Number(pickup.lat).toFixed(5)}, ${Number(pickup.lng).toFixed(5)}</small>
-        `);
-    });
-
-    driverMap.fitBounds(driverRouteLine.getBounds(), { padding: [25, 25] });
-
-    const bus = getBusForRoute(route);
-
-    if ($('#driverRouteTitle')) {
-      $('#driverRouteTitle').textContent = getRouteDisplayName(route);
-    }
-
-    if ($('#driverRouteInfo')) {
-      $('#driverRouteInfo').textContent =
-        `${route.routeCode || ''} · ${bus?.busNumber || 'Bus not assigned'} · ` +
-        `Driver: ${getDriverName(route)} · ${pickups.length} pickup point(s)`;
-    }
-  }
-
-  function renderDriver() {
-    const route = getRouteForUser();
-
-    if (!route) {
-      if ($('#driverRouteTitle')) $('#driverRouteTitle').textContent = 'No assigned route found';
-      if ($('#driverPickups')) {
-        $('#driverPickups').innerHTML = '<p class="empty">No route is assigned to this driver.</p>';
-      }
-      if ($('#pickupCount')) $('#pickupCount').textContent = '0';
-      return;
-    }
-
-    const pickups = read(DB_KEYS.pickups)
-      .filter(pickup => String(pickup.routeId) === String(route.id));
-
-    if ($('#pickupCount')) $('#pickupCount').textContent = pickups.length;
-
-    if ($('#driverPickups')) {
-      $('#driverPickups').innerHTML = pickups.length
-        ? pickups.map(pickup => `
-            <article class="pickup-item">
-              <b>${esc(pickup.label)} · ${esc(pickup.studentName)}</b>
-              <small>${esc(pickup.landmark || 'No extra instructions')}</small>
-              <small>Coordinates: ${Number(pickup.lat).toFixed(5)}, ${Number(pickup.lng).toFixed(5)}</small>
-              <small>Updated: ${esc(pickup.updatedAt || 'Recently')}</small>
-            </article>
-          `).join('')
-        : '<p class="empty">No pickup points submitted for this route yet.</p>';
-    }
-
-    const notices = read(DB_KEYS.notices)
-      .filter(notice =>
-        (String(notice.routeId) === String(route.id) || notice.routeId === 'all') &&
-        (!notice.audience ||
-          notice.audience === 'driver' ||
-          notice.audience === 'both')
-      )
-      .reverse();
-
-    if ($('#driverNotices')) {
-      $('#driverNotices').innerHTML = notices.length
-        ? notices.map(notice => `
-            <article class="notice">
-              <h3>${esc(notice.title)}</h3>
-              <p>${esc(notice.body)}</p>
-              <small>${esc(notice.sender || notice.driverName || 'Management')} · ${esc(notice.date || '')}</small>
-            </article>
-          `).join('')
-        : '<p class="empty">You have not received any notices yet.</p>';
-    }
-
-    renderManagementAnnouncements();
-    renderDriverMap();
-  }
-
-  function sendNotice(event) {
+  function login(event) {
     event.preventDefault();
 
-    if (!currentUser || currentUser.role !== 'driver') return;
+    const username = $("#username")?.value.trim().toLowerCase();
+    const password = $("#password")?.value;
+    const user = demoUsers[username];
 
-    const route = getRouteForUser();
-
-    if (!route) {
-      if ($('#noticeFeedback')) {
-        $('#noticeFeedback').textContent = 'No assigned route found for this driver.';
+    if (!user || user.password !== password || user.role !== PORTAL_ROLE) {
+      if ($("#loginError")) {
+        $("#loginError").textContent = "Invalid credentials. Use demo login: student / student123";
       }
       return;
     }
 
-    const title = $('#noticeTitle')?.value.trim();
-    const body = $('#noticeBody')?.value.trim();
+    currentUser = { ...user };
+    localStorage.setItem(DB_KEYS.session, JSON.stringify(currentUser));
+    if ($("#loginError")) $("#loginError").textContent = "";
 
-    if (!title || !body) {
-      if ($('#noticeFeedback')) {
-        $('#noticeFeedback').textContent = 'Enter both a notice title and message.';
-      }
-      return;
-    }
+    openApp();
+  }
 
-    const notices = read(DB_KEYS.notices);
+  function logout() {
+    detachLiveBusListener();
+    stopStudentGps();
+    trackedBusId = "";
+    latestBusRecord = null;
+    currentUser = null;
+    localStorage.removeItem(DB_KEYS.session);
+    destroyMaps();
 
-    notices.push({
-      id: Date.now(),
-      routeId: route.id,
-      audience: 'student',
-      sender: currentUser.name,
-      driverName: currentUser.name,
-      title,
-      body,
-      date: new Date().toLocaleString()
-    });
+    show($("#appScreen"), false);
+    show($("#loginScreen"), true);
 
-    write(DB_KEYS.notices, notices);
-
-    if ($('#noticeFeedback')) {
-      $('#noticeFeedback').textContent = 'Notice saved for students on your route.';
-    }
-
-    $('#noticeForm')?.reset();
-    renderDriver();
+    if ($("#password")) $("#password").value = "";
   }
 
   function destroyMaps() {
-    [studentMap, driverMap].forEach(map => {
-      if (map) map.remove();
-    });
-
+    studentMap?.destroy();
+    pickupMap?.destroy();
     studentMap = null;
-    driverMap = null;
-    studentRouteLine = null;
-    driverRouteLine = null;
-    studentStopsLayer = null;
-    studentPickupLayer = null;
-    driverPickupsLayer = null;
-    pickupMarker = null;
+    pickupMap = null;
     draftPoint = null;
     selectedRouteId = null;
   }
 
-  // EVENT LISTENERS
+  function openApp() {
+    if (!currentUser) return;
 
-  $('#loginForm')?.addEventListener('submit', login);
-  $('#logoutBtn')?.addEventListener('click', logout);
+    refreshAppData();
+    show($("#loginScreen"), false);
+    show($("#appScreen"), true);
 
-  $('#routeSearch')?.addEventListener('input', event => {
+    if ($("#userName")) $("#userName").textContent = currentUser.name;
+    if ($("#userRole")) $("#userRole").textContent = "Student account";
+    if ($("#userBadge")) $("#userBadge").textContent = "S";
+
     selectedRouteId = null;
-    renderRouteResults(event.target.value);
-
-    if ($('#routeDetails')) {
-      $('#routeDetails').innerHTML =
-        '<p class="empty">Select a matching bus to see its details and map.</p>';
-    }
-
-    renderStudentNotices();
+    if ($("#routeSearch")) $("#routeSearch").value = "";
+    renderRouteResults("");
     renderManagementAnnouncements();
-    updateStudentMap();
 
-    if (pickupMarker && studentMap) {
-      studentMap.removeLayer(pickupMarker);
-      pickupMarker = null;
+    if ($("#routeDetails")) {
+      $("#routeDetails").innerHTML = `
+        <div class="empty-state">
+          <span>⌕</span>
+          <b>No route selected</b>
+          <small>Search your area in Route Finder and select a bus to get started.</small>
+        </div>
+      `;
     }
 
-    draftPoint = null;
-  });
-
-  document.addEventListener('click', event => {
-    const button = event.target.closest('[data-route-id]');
-    if (!button || !$('#routeResults')?.contains(button)) return;
-
-    selectStudentRoute(button.dataset.routeId);
-  });
-
-  $('#resetPinBtn')?.addEventListener('click', resetPickupPin);
-
-  $('#savePickupBtn')?.addEventListener('click', () => {
-    $('#pickupForm')?.requestSubmit();
-  });
-
-  $('#pickupForm')?.addEventListener('submit', savePickup);
-  $('#noticeForm')?.addEventListener('submit', sendNotice);
-
-
-  window.addEventListener('wimb:data-updated', event => {
-    const key = event.detail?.key;
-    if (!key || key === DB_KEYS.notices || key === DB_KEYS.pickups || key === DB_KEYS.management) {
-      if (currentUser?.role === 'student') {
-        renderStudentNotices();
-        renderManagementAnnouncements();
-        if (selectedRouteId) loadPickupForSelectedRoute();
-      } else if (currentUser?.role === 'driver') {
-        renderDriver();
-      }
+    if ($("#studentNotices")) {
+      $("#studentNotices").innerHTML =
+        '<p class="empty">Select a bus to view route notices.</p>';
     }
-  });
 
-  window.addEventListener('storage', event => {
-    if ([DB_KEYS.notices, DB_KEYS.pickups, DB_KEYS.management].includes(event.key)) {
-      window.dispatchEvent(new CustomEvent('wimb:data-updated', { detail: { key: event.key } }));
+    if (window.activateStudentPage) {
+      window.activateStudentPage(location.hash.slice(1) || "homeSection", false);
     }
-  });
 
-  // STUDENT DASHBOARD UI HELPERS
-  function setupStudentDashboardNavigation() {
-    const name = () => ($('#userName')?.textContent || 'Student').trim();
+    startFleetDiscovery();
+
+    setTimeout(() => {
+      initMaps();
+      maybeAutoStartStudentGps();
+    }, 120);
+  }
+
+  /* SIDEBAR & SECTION NAVIGATION */
+
+  function setupNavigation() {
+    const sidebar = $("#studentSidebar");
+    const overlay = $("#sidebarOverlay");
+    const toggle = $("#sidebarToggle");
+    const closeButton = $("#sidebarClose");
+
+    const openSidebar = () => {
+      sidebar?.classList.add("sidebar-open");
+      overlay?.classList.add("overlay-visible");
+      document.body.classList.add("sidebar-active");
+      toggle?.setAttribute("aria-expanded", "true");
+    };
+
+    const closeSidebar = () => {
+      sidebar?.classList.remove("sidebar-open");
+      overlay?.classList.remove("overlay-visible");
+      document.body.classList.remove("sidebar-active");
+      toggle?.setAttribute("aria-expanded", "false");
+    };
+
+    toggle?.addEventListener("click", openSidebar);
+    closeButton?.addEventListener("click", closeSidebar);
+    overlay?.addEventListener("click", closeSidebar);
+
     const syncProfile = () => {
-      const value = name();
-      ['welcomeName', 'profileName', 'profileNameDetail'].forEach(id => {
+      const value = ($("#userName")?.textContent || "Student").trim();
+      ["welcomeName", "profileName", "profileNameDetail"].forEach(id => {
         const node = document.getElementById(id);
         if (node) node.textContent = value;
       });
-      const avatar = $('#profileAvatar');
-      if (avatar) avatar.textContent = value.charAt(0).toUpperCase() || 'S';
+      const avatar = $("#profileAvatar");
+      if (avatar) avatar.textContent = value.charAt(0).toUpperCase() || "S";
     };
 
-    const userName = $('#userName');
+    const userName = $("#userName");
     if (userName && !userName.dataset.profileObserver) {
-      userName.dataset.profileObserver = '1';
+      userName.dataset.profileObserver = "1";
       new MutationObserver(syncProfile).observe(userName, {
         childList: true, characterData: true, subtree: true
       });
     }
     syncProfile();
 
-    const links = [...document.querySelectorAll('.student-nav .nav-link, .mobile-nav .nav-link')];
-    const sections = ['homeSection', 'liveMapSection', 'routeSection', 'profileSection']
+    const links = [...document.querySelectorAll("#studentSidebar .nav-link")];
+    const sections = ["homeSection", "liveMapSection", "routeSection", "profileSection"]
       .map(id => document.getElementById(id)).filter(Boolean);
 
     const activatePage = (id, updateUrl = true) => {
       const target = sections.find(section => section.id === id) || sections[0];
       if (!target) return;
+
       sections.forEach(section => {
         const active = section === target;
-        section.classList.toggle('page-active', active);
-        // Explicit display prevents the page content from disappearing if a
-        // stylesheet or an old hidden class overrides the navigation state.
-        section.style.display = active ? 'block' : 'none';
-        section.removeAttribute('hidden');
-        section.setAttribute('aria-hidden', active ? 'false' : 'true');
+        section.classList.toggle("page-active", active);
+        section.style.display = active ? "block" : "none";
+        section.setAttribute("aria-hidden", active ? "false" : "true");
       });
+
       links.forEach(link => {
-        const active = link.getAttribute('href') === `#${target.id}`;
-        link.classList.toggle('active', active);
-        if (active) link.setAttribute('aria-current', 'page');
-        else link.removeAttribute('aria-current');
+        const active = link.dataset.section === target.id ||
+          link.getAttribute("href") === `#${target.id}`;
+        link.classList.toggle("active", active);
+        if (active) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
       });
+
+      closeSidebar();
+
       if (updateUrl && location.hash !== `#${target.id}`) {
-        history.replaceState(null, '', `#${target.id}`);
+        history.replaceState(null, "", `#${target.id}`);
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      // Leaflet needs a size refresh when its page becomes visible.
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
       setTimeout(() => {
-        [studentMap, driverMap].forEach(map => map?.invalidateSize?.());
+        studentMap?.resize();
+        pickupMap?.resize();
       }, 180);
     };
 
     links.forEach(link => {
-      if (link.dataset.pageNavigation) return;
-      link.dataset.pageNavigation = '1';
-      link.addEventListener('click', event => {
+      link.addEventListener("click", (event) => {
         event.preventDefault();
-        activatePage(link.getAttribute('href')?.slice(1));
+        const sectionId = link.dataset.section || link.getAttribute("href")?.slice(1);
+        activatePage(sectionId);
       });
     });
 
-    window.addEventListener('hashchange', () => activatePage(location.hash.slice(1), false));
-    activatePage(location.hash.slice(1) || 'homeSection', false);
+    document.querySelectorAll("[data-go-section]").forEach(link => {
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
+        activatePage(link.dataset.goSection);
+      });
+    });
+
+    $(".brand")?.addEventListener("click", (event) => {
+      event.preventDefault();
+      activatePage("homeSection");
+    });
+
+    $("#sidebarLogoutBtn")?.addEventListener("click", logout);
+    $("#profileLogoutBtn")?.addEventListener("click", logout);
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeSidebar();
+    });
+
+    window.addEventListener("hashchange", () => {
+      activatePage(location.hash.slice(1) || "homeSection", false);
+    });
+
+    activatePage(location.hash.slice(1) || "homeSection", false);
     window.activateStudentPage = activatePage;
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', setupStudentDashboardNavigation);
-  } else {
-    setupStudentDashboardNavigation();
+  /* EVENT LISTENERS */
+
+  $("#loginForm")?.addEventListener("submit", login);
+  $("#logoutBtn")?.addEventListener("click", logout);
+
+  $("#routeSearch")?.addEventListener("input", (event) => {
+    selectedRouteId = null;
+    renderRouteResults(event.target.value);
+
+    if ($("#routeDetails")) {
+      $("#routeDetails").innerHTML =
+        '<p class="empty">Select a matching bus to see its details and map.</p>';
+    }
+
+    renderStudentNotices();
+    renderManagementAnnouncements();
+    studentMap?.clearRoute();
+    pickupMap?.clearRoute();
+    pickupMap?.setDraftMarker(null);
+    draftPoint = null;
+  });
+
+  $("#clearSearch")?.addEventListener("click", () => {
+    const searchInput = $("#routeSearch");
+    if (searchInput) {
+      searchInput.value = "";
+      searchInput.dispatchEvent(new Event("input"));
+      searchInput.focus();
+    }
+  });
+
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-route-id]");
+    if (!button || !$("#routeResults")?.contains(button)) return;
+    selectStudentRoute(button.dataset.routeId);
+  });
+
+  $("#trackBusForm")?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    subscribeToLiveBus($("#liveBusIdInput")?.value || "");
+  });
+
+  $("#studentActiveBusChips")?.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-live-bus]");
+    if (!btn) return;
+    subscribeToLiveBus(btn.dataset.liveBus);
+  });
+
+  $("#toggleStudentGpsBtn")?.addEventListener("click", toggleStudentGps);
+
+  $("#recenterBusBtn")?.addEventListener("click", () => {
+    if (latestBusRecord) {
+      const lat = Number(latestBusRecord.latitude ?? latestBusRecord.lat);
+      const lng = Number(latestBusRecord.longitude ?? latestBusRecord.lng);
+      if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        if (studentLivePoint) {
+          studentMap?.fitPoints([{ lat, lng }, studentLivePoint]);
+        } else {
+          studentMap?.focusPoint(lat, lng, 15);
+        }
+        return;
+      }
+    }
+    if (studentLivePoint) {
+      studentMap?.focusPoint(studentLivePoint.lat, studentLivePoint.lng, 15);
+      return;
+    }
+    if (selectedRouteId) {
+      updateStudentMap();
+    }
+  });
+
+  $("#snapMyGpsBtn")?.addEventListener("click", snapPickupToMyGps);
+  $("#resetPinBtn")?.addEventListener("click", resetPickupPin);
+  $("#savePickupBtn")?.addEventListener("click", () => {
+    $("#pickupForm")?.requestSubmit();
+  });
+  $("#pickupForm")?.addEventListener("submit", savePickup);
+
+  window.addEventListener("wimb:data-updated", (event) => {
+    const key = event.detail?.key;
+    refreshAppData();
+    if (!key || key === DB_KEYS.notices || key === DB_KEYS.pickups || key === DB_KEYS.management) {
+      if (currentUser?.role === "student") {
+        renderRouteResults($("#routeSearch")?.value || "");
+        if (selectedRouteId) showRouteDetails(selectedRouteId);
+        renderStudentNotices();
+        renderManagementAnnouncements();
+      }
+    }
+  });
+
+  window.addEventListener("storage", (event) => {
+    if ([DB_KEYS.notices, DB_KEYS.pickups, DB_KEYS.management].includes(event.key)) {
+      window.dispatchEvent(new CustomEvent("wimb:data-updated", { detail: { key: event.key } }));
+    }
+  });
+
+  function init() {
+    refreshAppData();
+    setupNavigation();
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(DB_KEYS.session) || "null");
+      if (
+        saved &&
+        demoUsers[saved.username] &&
+        saved.role === demoUsers[saved.username].role &&
+        saved.role === PORTAL_ROLE
+      ) {
+        currentUser = { ...demoUsers[saved.username], ...saved };
+        openApp();
+      }
+    } catch {
+      // Remain on login screen if session is invalid
+    }
   }
 
-  // RESTORE SAVED SESSION
-
-  try {
-    const saved = JSON.parse(localStorage.getItem(DB_KEYS.session) || 'null');
-
-    if (
-      saved &&
-      demoUsers[saved.username] &&
-      saved.role === demoUsers[saved.username].role &&
-      saved.role === PORTAL_ROLE
-    ) {
-      currentUser = {
-        ...demoUsers[saved.username],
-        ...saved
-      };
-
-      openApp();
-    }
-  } catch {
-    // Start at the login screen if the saved session is invalid.
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
   }
 })();

@@ -14,7 +14,8 @@
     username: "driver",
     password: "driver123",
     name: "Rajesh Sharma",
-    role: "driver"
+    role: "driver",
+    driverId: "drv-1"
   };
 
   let appData = {};
@@ -25,8 +26,19 @@
   let driverBus = null;
   let driverRoute = null;
   let driverMap = null;
-  let routeLayer = null;
-  let pickupLayer = null;
+
+  // Live GPS tracking state
+  let isTracking = false;
+  let watchId = null;
+  let activeTrackingBusId = "";
+  let disconnectRegistered = false;
+  let lastPositionPayload = null;
+  let lastCoords = null;
+  let lastFirebaseSyncAt = 0;
+  let hasFocusedFirstFix = false;
+  let syncInFlight = false;
+  let syncAgeTimer = null;
+  let heartbeatTimer = null;
 
   function readStorage(key, fallback = []) {
     try {
@@ -51,6 +63,13 @@
     })[char]);
   }
 
+  function normalizeBusId(value) {
+    if (typeof window.normalizeBusId === "function") {
+      return window.normalizeBusId(value);
+    }
+    return String(value || "").trim().toUpperCase().replace(/\s+/g, "-");
+  }
+
   function loadAppData() {
     const managementData = readStorage(DB_KEYS.management, null);
 
@@ -66,7 +85,9 @@
 
     buses = Array.isArray(appData.buses) ? appData.buses : [];
     routes = Array.isArray(appData.routes) ? appData.routes : [];
-    drivers = Array.isArray(appData.drivers) ? appData.drivers : [];
+    drivers = Array.isArray(appData.drivers) && appData.drivers.length
+      ? appData.drivers
+      : (Array.isArray(window.APP_DATA?.drivers) ? window.APP_DATA.drivers : []);
   }
 
   function getPickups() {
@@ -104,13 +125,11 @@
   function findAssignedRoute() {
     if (!currentUser) return null;
 
-    // First, check the driver's saved route ID.
     if (currentUser.routeId) {
       const savedRoute = routeById(currentUser.routeId);
       if (savedRoute) return savedRoute;
     }
 
-    // Match the logged-in driver with a driver record.
     const loggedInName = String(currentUser.name || "").trim().toLowerCase();
     const loggedInUsername = String(currentUser.username || "").trim().toLowerCase();
     const driverRecord = drivers.find(driver =>
@@ -128,16 +147,12 @@
       driverRecord?.driverName
     ].filter(Boolean).map(String);
 
-    // Find a bus assigned to this driver.
     let assignedBus = buses.find(bus =>
       driverIds.includes(String(bus.assignedDriverId || "")) ||
-      String(bus.driverName || "").trim().toLowerCase() ===
-        String(currentUser.name || "").trim().toLowerCase() ||
+      String(bus.driverName || "").trim().toLowerCase() === loggedInName ||
       (driverRecord && String(bus.assignedDriverId || "") === String(driverRecord.id || ""))
     );
 
-    // If there is only one bus and it has no driver assignment,
-    // use it for the demo account.
     if (!assignedBus && buses.length === 1 &&
         !buses[0].assignedDriverId && !buses[0].driverName) {
       assignedBus = buses[0];
@@ -156,7 +171,6 @@
       if (routeUsingBus) return routeUsingBus;
     }
 
-    // Check if a route has a driver assigned directly.
     const directRoute = routes.find(route =>
       driverIds.includes(String(route.assignedDriverId || ""))
     );
@@ -172,17 +186,6 @@
     return [...route.stops].sort((a, b) =>
       Number(a.sequenceOrder || 0) - Number(b.sequenceOrder || 0)
     );
-  }
-
-  function getRoutePath(route) {
-    if (!route) return [];
-
-    return getRouteStops(route)
-      .filter(stop =>
-        Number.isFinite(Number(stop.lat)) &&
-        Number.isFinite(Number(stop.lng))
-      )
-      .map(stop => [Number(stop.lat), Number(stop.lng)]);
   }
 
   function getRouteId() {
@@ -205,13 +208,9 @@
     if (!driverRoute || !currentUser) return [];
 
     return getNotices().filter(notice => {
-      const sameRoute =
-        String(notice.routeId ?? "") === getRouteId();
+      const sameRoute = String(notice.routeId ?? "") === getRouteId();
 
-      const sender = String(
-        notice.driverName || notice.sender || ""
-      ).toLowerCase();
-
+      const sender = String(notice.driverName || notice.sender || "").toLowerCase();
       const isMine =
         notice.source === "driver" ||
         sender === currentUser.name.toLowerCase();
@@ -267,7 +266,6 @@
     const element = $("routeStatus");
     element.textContent = message;
     element.className = "status-message";
-
     if (type) element.classList.add(type);
   }
 
@@ -368,18 +366,19 @@
       </div>
     `;
 
+    // Pre-fill Bus ID input if empty and not currently tracking
+    const busIdInput = $("liveBusIdInput");
+    if (busIdInput && !isTracking && !busIdInput.value.trim()) {
+      busIdInput.value = normalizeBusId(driverBus?.busNumber || driverBus?.id || "");
+    }
+
     setStatus("Your assigned route is loaded.", "success");
   }
 
   function formatDate(dateValue) {
     if (!dateValue) return "Date not available";
-
     const date = new Date(dateValue);
-
-    if (Number.isNaN(date.getTime())) {
-      return String(dateValue);
-    }
-
+    if (Number.isNaN(date.getTime())) return String(dateValue);
     return date.toLocaleString();
   }
 
@@ -387,6 +386,7 @@
     return pickup.pickupName ||
       pickup.location ||
       pickup.stopName ||
+      pickup.label ||
       pickup.landmark ||
       pickup.address ||
       "Pickup location";
@@ -423,7 +423,7 @@
         <div class="pickup-details">
           <strong>${escapeHTML(getPickupName(pickup))}</strong>
           <p>Student: ${escapeHTML(getPickupStudent(pickup))}</p>
-          <p>${escapeHTML(pickup.phone || pickup.studentPhone || "Contact not available")}</p>
+          <p>${escapeHTML(pickup.landmark || pickup.phone || pickup.studentPhone || "Contact not available")}</p>
         </div>
       </article>
     `).join("");
@@ -470,80 +470,414 @@
   }
 
   function initDriverMap() {
-    if (!window.L || driverMap) return;
+    if (driverMap || !window.WIMBMap) return;
 
-    driverMap = L.map("driverMap").setView([22.7196, 75.8577], 11);
-
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: "&copy; OpenStreetMap contributors"
-    }).addTo(driverMap);
-
-    routeLayer = L.layerGroup().addTo(driverMap);
-    pickupLayer = L.layerGroup().addTo(driverMap);
+    driverMap = window.WIMBMap.create("driverMap", {
+      center: { lat: 23.2599, lng: 77.4126 },
+      zoom: 11
+    });
   }
 
   function renderDriverMap() {
     initDriverMap();
-
     if (!driverMap) return;
 
-    routeLayer.clearLayers();
-    pickupLayer.clearLayers();
-
     if (!driverRoute) {
-      driverMap.setView([22.7196, 75.8577], 11);
+      driverMap.clearRoute();
+      driverMap.setPickups([]);
       return;
     }
 
-    const path = getRoutePath(driverRoute);
-
-    if (path.length) {
-      const line = L.polyline(path, {
-        color: "#c62828",
-        weight: 5,
-        opacity: 0.85
-      }).addTo(routeLayer);
-
-      const stops = getRouteStops(driverRoute);
-
-      stops.forEach((stop, index) => {
-        if (!Number.isFinite(Number(stop.lat)) ||
-            !Number.isFinite(Number(stop.lng))) return;
-
-        L.marker([Number(stop.lat), Number(stop.lng)])
-          .bindPopup(`
-            <strong>${escapeHTML(stop.name || stop.landmark || "Route Stop")}</strong>
-            <br>Stop ${index + 1}
-            ${stop.scheduledTime ? `<br>Time: ${escapeHTML(stop.scheduledTime)}` : ""}
-          `)
-          .addTo(routeLayer);
-      });
-
-      driverMap.fitBounds(line.getBounds(), { padding: [25, 25] });
-    }
-
-    getMyPickups().forEach(pickup => {
-      const lat = Number(pickup.lat ?? pickup.latitude);
-      const lng = Number(pickup.lng ?? pickup.longitude);
-
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-
-      L.circleMarker([lat, lng], {
-        radius: 8,
-        color: "#ffffff",
-        weight: 2,
-        fillColor: "#2563eb",
-        fillOpacity: 1
-      })
-        .bindPopup(`
-          <strong>${escapeHTML(getPickupName(pickup))}</strong>
-          <br>Student: ${escapeHTML(getPickupStudent(pickup))}
-        `)
-        .addTo(pickupLayer);
+    const stops = getRouteStops(driverRoute);
+    driverMap.setRoute(stops, {
+      color: "#c62828",
+      followRoads: true,
+      fitBounds: !isTracking
     });
 
-    setTimeout(() => driverMap.invalidateSize(), 150);
+    const pickups = getMyPickups().map(p => ({
+      ...p,
+      label: getPickupName(p),
+      studentName: getPickupStudent(p)
+    }));
+    driverMap.setPickups(pickups);
+
+    if (lastPositionPayload && isTracking) {
+      updateDriverLiveMarker(lastPositionPayload);
+    }
+
+    setTimeout(() => driverMap?.resize(), 150);
+  }
+
+  function updateDriverLiveMarker(payload, focusZoom = false) {
+    if (!driverMap || !payload) return;
+    const busLabel = activeTrackingBusId || driverBus?.busNumber || "My Bus";
+    const speedKmh = Number.isFinite(Number(payload.speed))
+      ? Math.round(Number(payload.speed) * 3.6) + " km/h"
+      : "0 km/h";
+
+    driverMap.setBusMarkers([{
+      key: busLabel,
+      busId: busLabel,
+      label: busLabel + " (You)",
+      latitude: payload.latitude,
+      longitude: payload.longitude,
+      isLive: isTracking,
+      infoHtml:
+        '<div style="font-family:Inter,Arial,sans-serif;font-size:12px;line-height:1.5;">' +
+        "<strong>" + escapeHTML(busLabel) + "</strong><br>" +
+        "Driver: " + escapeHTML(currentUser?.name || "Driver") + "<br>" +
+        "Speed: " + escapeHTML(speedKmh) + "<br>" +
+        "Accuracy: ±" + Math.round(Number(payload.accuracy || 0)) + " m" +
+        "</div>"
+    }], {
+      followFirst: isTracking && !focusZoom,
+      fitBounds: focusZoom,
+      singleZoom: 15
+    });
+  }
+
+  /* LIVE GPS TRACKING & FIREBASE SYNC */
+
+  function setGpsUiState(mode, statusText, extraClass = "") {
+    const pill = $("gpsStatePill");
+    const badgePill = $("liveBadgePill");
+    const badgeText = $("liveBadgeText");
+    const toggleBtn = $("toggleTrackingBtn");
+    const busIdInput = $("liveBusIdInput");
+    const textEl = $("gpsStatusText");
+
+    if (pill) {
+      pill.className = "gps-pill " + mode;
+      pill.textContent = mode === "live"
+        ? "Live Sharing"
+        : mode === "acquiring"
+          ? "Acquiring GPS..."
+          : mode === "error"
+            ? "GPS Error"
+            : "Offline";
+    }
+
+    if (badgePill && badgeText) {
+      badgePill.classList.toggle("is-live", mode === "live");
+      badgeText.textContent = mode === "live"
+        ? "Broadcasting Live"
+        : mode === "acquiring"
+          ? "Starting GPS..."
+          : "GPS Offline";
+    }
+
+    if (toggleBtn) {
+      toggleBtn.textContent = isTracking ? "Stop Live Tracking" : "Start Live Tracking";
+      toggleBtn.classList.toggle("is-stop", isTracking);
+    }
+
+    if (busIdInput) {
+      busIdInput.disabled = isTracking;
+    }
+
+    if (textEl && statusText) {
+      textEl.textContent = statusText;
+      textEl.className = "gps-status-text" + (extraClass ? " " + extraClass : "");
+    }
+  }
+
+  function updateTelemetryUi(payload, syncedAtMs, syncLabelOverride = "") {
+    if ($("gpsCoords") && payload) {
+      $("gpsCoords").textContent =
+        Number(payload.latitude).toFixed(5) + ", " + Number(payload.longitude).toFixed(5);
+    }
+    if ($("gpsAccuracy") && payload) {
+      $("gpsAccuracy").textContent = "±" + Math.round(Number(payload.accuracy || 0)) + " m";
+    }
+    if ($("gpsSpeed") && payload) {
+      const sp = Number(payload.speed);
+      $("gpsSpeed").textContent = Number.isFinite(sp) && sp >= 0
+        ? Math.round(sp * 3.6) + " km/h"
+        : "0 km/h";
+    }
+    if ($("gpsLastSync")) {
+      if (syncLabelOverride) {
+        $("gpsLastSync").textContent = syncLabelOverride;
+      } else if (!syncedAtMs) {
+        $("gpsLastSync").textContent = "Not started";
+      } else if (typeof window.formatRelativeAge === "function") {
+        $("gpsLastSync").textContent = window.formatRelativeAge(syncedAtMs);
+      } else {
+        $("gpsLastSync").textContent = new Date(syncedAtMs).toLocaleTimeString();
+      }
+    }
+  }
+
+  function buildValidatedPayload(busId, coords, activeFlag, useServerTimestamp = false) {
+    const payload = {
+      busId: busId,
+      latitude: Number(coords.latitude),
+      longitude: Number(coords.longitude),
+      accuracy: Math.max(0, Number(coords.accuracy ?? 0)),
+      updatedAt: useServerTimestamp && window.firebase
+        ? firebase.database.ServerValue.TIMESTAMP
+        : Date.now(),
+      isActive: Boolean(activeFlag)
+    };
+
+    if (coords.heading != null && Number.isFinite(Number(coords.heading)) && Number(coords.heading) >= 0) {
+      payload.heading = Number(coords.heading);
+    }
+    if (coords.speed != null && Number.isFinite(Number(coords.speed)) && Number(coords.speed) >= 0) {
+      payload.speed = Number(coords.speed);
+    }
+
+    return payload;
+  }
+
+  async function syncCoords(coords, isFromWatch = true) {
+    if (!isTracking || !activeTrackingBusId || !coords) return;
+
+    if (isFromWatch) {
+      lastCoords = {
+        latitude: Number(coords.latitude),
+        longitude: Number(coords.longitude),
+        accuracy: Number(coords.accuracy ?? 0),
+        heading: coords.heading,
+        speed: coords.speed
+      };
+    }
+
+    const payload = buildValidatedPayload(activeTrackingBusId, coords, true, false);
+    lastPositionPayload = { ...payload };
+
+    // 1. Immediately show live GPS coordinates & bus marker on Driver Map
+    const shouldZoomFirst = !hasFocusedFirstFix;
+    hasFocusedFirstFix = true;
+    updateDriverLiveMarker(payload, shouldZoomFirst);
+
+    // 2. Mirror immediately to local/tab live sync so same-browser Student & Management update right away
+    if (window.WIMBLiveSync) {
+      window.WIMBLiveSync.writeLocal(activeTrackingBusId, payload);
+    }
+
+    if (!lastFirebaseSyncAt) {
+      updateTelemetryUi(payload, 0, "Syncing to Firebase...");
+      setGpsUiState(
+        "live",
+        `GPS fix acquired for bus ${activeTrackingBusId}. Syncing live location to Firebase...`,
+        "success"
+      );
+    } else {
+      updateTelemetryUi(payload, lastFirebaseSyncAt);
+    }
+
+    if (!window.database) {
+      updateTelemetryUi(payload, 0, "Local tab sync only");
+      return;
+    }
+
+    if (syncInFlight) return;
+    syncInFlight = true;
+
+    const withTimeout = window.WIMBLiveSync && window.WIMBLiveSync.withTimeout
+      ? window.WIMBLiveSync.withTimeout
+      : (p) => p;
+
+    try {
+      if (typeof window.ensureFirebaseAuth === "function") {
+        await withTimeout(window.ensureFirebaseAuth(), 5000, "Firebase auth timed out");
+      }
+      if (!isTracking) return;
+
+      const ref = window.database.ref("liveLocations/" + activeTrackingBusId);
+      await withTimeout(ref.set(payload), 8000, "Firebase write timed out");
+
+      lastFirebaseSyncAt = Date.now();
+      updateTelemetryUi(payload, lastFirebaseSyncAt);
+      setGpsUiState(
+        "live",
+        `Live GPS active for bus ${activeTrackingBusId}. Students and management can see your location in real time.`,
+        "success"
+      );
+
+      if (!disconnectRegistered) {
+        disconnectRegistered = true;
+        const offlinePayload = buildValidatedPayload(activeTrackingBusId, coords, false, true);
+        ref.onDisconnect().set(offlinePayload).catch(() => {
+          disconnectRegistered = false;
+        });
+      }
+    } catch (error) {
+      console.warn("[WIMB driver GPS] Firebase write issue:", error);
+      const errMsg = String(error?.message || "");
+      const authHint = window.firebaseAuthError && /operation-not-allowed|admin-restricted|permission/i.test(window.firebaseAuthError + " " + errMsg)
+        ? "Enable Anonymous Sign-In in Firebase Authentication Console so all devices receive live updates."
+        : (errMsg || "Check network & Firebase rules; retrying automatically.");
+
+      updateTelemetryUi(
+        payload,
+        lastFirebaseSyncAt,
+        lastFirebaseSyncAt ? "" : "Local sync (Firebase retrying)"
+      );
+      setGpsUiState(
+        "live",
+        `GPS active for ${activeTrackingBusId} (same-browser live). Firebase sync pending: ${authHint}`,
+        ""
+      );
+    } finally {
+      syncInFlight = false;
+    }
+  }
+
+  function publishLiveLocation(position) {
+    if (!position || !position.coords) return;
+    syncCoords(position.coords, true);
+  }
+
+  function handleGeolocationError(err) {
+    // Ignore transient timeout if we already have a GPS fix
+    if (err && err.code === 3 && lastCoords) {
+      return;
+    }
+    let msg = "Unable to access GPS location.";
+    if (err && err.code === 1) {
+      msg = "Location permission denied. Please allow GPS access in your browser settings.";
+    } else if (err && err.code === 2) {
+      msg = "GPS position unavailable. Make sure location services are enabled on your device.";
+    } else if (err && err.code === 3) {
+      msg = "GPS request timed out. Retrying signal...";
+    }
+    setGpsUiState("error", msg, "error");
+  }
+
+  function startLiveTracking() {
+    if (!navigator.geolocation) {
+      setGpsUiState("error", "Geolocation is not supported by this browser.", "error");
+      return;
+    }
+
+    const inputEl = $("liveBusIdInput");
+    const rawBusId = (inputEl && inputEl.value) || driverBus?.busNumber || driverBus?.id || "";
+    const busId = normalizeBusId(rawBusId);
+
+    if (!busId) {
+      setGpsUiState("error", "Enter a valid Bus ID (e.g. MP-04-HE-1001) before starting tracking.", "error");
+      inputEl?.focus();
+      return;
+    }
+
+    if (inputEl) inputEl.value = busId;
+
+    activeTrackingBusId = busId;
+    isTracking = true;
+    disconnectRegistered = false;
+    hasFocusedFirstFix = false;
+    lastFirebaseSyncAt = 0;
+    lastCoords = null;
+    syncInFlight = false;
+
+    setGpsUiState("acquiring", `Acquiring GPS fix for bus ${busId}...`);
+
+    if (typeof window.ensureFirebaseAuth === "function") {
+      window.ensureFirebaseAuth();
+    }
+
+    // Immediate quick fix (helpful for laptops using Wi-Fi geolocation)
+    navigator.geolocation.getCurrentPosition(
+      publishLiveLocation,
+      () => {},
+      {
+        enableHighAccuracy: false,
+        maximumAge: 15000,
+        timeout: 8000
+      }
+    );
+
+    watchId = navigator.geolocation.watchPosition(
+      publishLiveLocation,
+      handleGeolocationError,
+      {
+        enableHighAccuracy: true,
+        maximumAge: 3000,
+        timeout: 15000
+      }
+    );
+
+    if (syncAgeTimer) clearInterval(syncAgeTimer);
+    syncAgeTimer = setInterval(() => {
+      if (lastPositionPayload && lastFirebaseSyncAt) {
+        updateTelemetryUi(lastPositionPayload, lastFirebaseSyncAt);
+      }
+    }, 5000);
+
+    // Keep stationary laptop/driver GPS live (avoids 60s stale timeout & retries transient Firebase errors)
+    if (heartbeatTimer) clearInterval(heartbeatTimer);
+    heartbeatTimer = setInterval(() => {
+      if (isTracking && lastCoords) {
+        syncCoords(lastCoords, false);
+      }
+    }, 10000);
+  }
+
+  async function stopLiveTracking(silent = false) {
+    if (watchId !== null && navigator.geolocation) {
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+    }
+
+    if (syncAgeTimer) {
+      clearInterval(syncAgeTimer);
+      syncAgeTimer = null;
+    }
+
+    if (heartbeatTimer) {
+      clearInterval(heartbeatTimer);
+      heartbeatTimer = null;
+    }
+
+    const busIdToClose = activeTrackingBusId;
+    const prevPayload = lastPositionPayload;
+    isTracking = false;
+    activeTrackingBusId = "";
+    disconnectRegistered = false;
+    syncInFlight = false;
+
+    if (driverMap && busIdToClose) {
+      driverMap.setBusMarkers([], {});
+    }
+
+    if (busIdToClose && prevPayload) {
+      const offlinePayload = buildValidatedPayload(busIdToClose, prevPayload, false, false);
+      if (window.WIMBLiveSync) {
+        window.WIMBLiveSync.writeLocal(busIdToClose, offlinePayload);
+      }
+      if (window.database) {
+        try {
+          if (typeof window.ensureFirebaseAuth === "function") {
+            await window.ensureFirebaseAuth();
+          }
+          const ref = window.database.ref("liveLocations/" + busIdToClose);
+          await ref.onDisconnect().cancel().catch(() => {});
+          await ref.set(offlinePayload);
+        } catch (err) {
+          console.warn("[WIMB driver GPS] Could not mark offline:", err?.message || err);
+        }
+      }
+    }
+
+    if (!silent) {
+      setGpsUiState(
+        "offline",
+        busIdToClose
+          ? `Live tracking stopped for bus ${busIdToClose}.`
+          : 'Press "Start Live Tracking" to share your real-time GPS position.'
+      );
+    }
+  }
+
+  function toggleLiveTracking() {
+    if (isTracking) {
+      stopLiveTracking(false);
+    } else {
+      startLiveTracking();
+    }
   }
 
   function renderDriver() {
@@ -597,11 +931,9 @@
 
     $("noticeFeedback").textContent =
       "Notice sent successfully to students on your route.";
-
     $("noticeFeedback").className = "form-feedback success";
 
     renderNotices();
-
     window.dispatchEvent(new Event("wimb:data-updated"));
   }
 
@@ -623,12 +955,13 @@
       currentUser = {
         username: DEMO_DRIVER.username,
         name: DEMO_DRIVER.name,
+        driverId: driverRecord?.id || DEMO_DRIVER.driverId,
+        routeId: driverRecord?.assignedRouteId || "",
         role: "driver"
       };
     } else if (driverRecord) {
       currentUser = {
         username: driverRecord.username,
-        password: driverRecord.password,
         name: driverRecord.name || driverRecord.driverName || "Driver",
         driverId: driverRecord.id,
         routeId: driverRecord.routeId || driverRecord.assignedRouteId,
@@ -646,18 +979,27 @@
     renderDriver();
   }
 
-  function logout() {
+  async function logout() {
+    await stopLiveTracking(true);
     localStorage.removeItem(DB_KEYS.session);
     currentUser = null;
     driverRoute = null;
     driverBus = null;
+    lastPositionPayload = null;
+    lastCoords = null;
+    lastFirebaseSyncAt = 0;
 
     if (driverMap) {
-      driverMap.remove();
+      driverMap.destroy();
       driverMap = null;
-      routeLayer = null;
-      pickupLayer = null;
     }
+
+    if ($("liveBusIdInput")) $("liveBusIdInput").value = "";
+    setGpsUiState("offline", 'Press "Start Live Tracking" to share your real-time GPS position.');
+    updateTelemetryUi(null, 0);
+    if ($("gpsCoords")) $("gpsCoords").textContent = "--";
+    if ($("gpsAccuracy")) $("gpsAccuracy").textContent = "--";
+    if ($("gpsSpeed")) $("gpsSpeed").textContent = "--";
 
     $("loginForm").reset();
     showLogin();
@@ -679,10 +1021,20 @@
   function setupNavigation() {
     const menuToggle = $("menuToggle");
     const sidebar = $("sidebar");
+    const backdrop = $("sidebarBackdrop");
 
-    menuToggle.addEventListener("click", () => {
-      sidebar.classList.toggle("open");
+    const closeDrawer = () => {
+      sidebar?.classList.remove("open");
+      backdrop?.classList.remove("open");
+    };
+
+    menuToggle?.addEventListener("click", () => {
+      const next = !sidebar.classList.contains("open");
+      sidebar.classList.toggle("open", next);
+      backdrop?.classList.toggle("open", next);
     });
+
+    backdrop?.addEventListener("click", closeDrawer);
 
     document.querySelectorAll(".nav-link").forEach(link => {
       link.addEventListener("click", () => {
@@ -691,7 +1043,7 @@
         );
 
         link.classList.add("active");
-        sidebar.classList.remove("open");
+        closeDrawer();
       });
     });
 
@@ -702,7 +1054,7 @@
         !sidebar.contains(event.target) &&
         !menuToggle.contains(event.target)
       ) {
-        sidebar.classList.remove("open");
+        closeDrawer();
       }
     });
   }
@@ -724,14 +1076,21 @@
     window.addEventListener("wimb:data-updated", () => {
       if (currentUser) renderDriver();
     });
+
+    window.addEventListener("beforeunload", () => {
+      if (isTracking) {
+        stopLiveTracking(true);
+      }
+    });
   }
 
   function start() {
     loadAppData();
 
-    $("loginForm").addEventListener("submit", login);
-    $("logoutBtn").addEventListener("click", logout);
-    $("noticeForm").addEventListener("submit", sendNotice);
+    $("loginForm")?.addEventListener("submit", login);
+    $("logoutBtn")?.addEventListener("click", logout);
+    $("noticeForm")?.addEventListener("submit", sendNotice);
+    $("toggleTrackingBtn")?.addEventListener("click", toggleLiveTracking);
 
     setupNavigation();
     setupLiveUpdates();
