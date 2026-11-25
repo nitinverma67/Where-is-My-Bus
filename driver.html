@@ -3,222 +3,76 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Driver Portal | Where Is My Bus</title>
-
-  <link rel="stylesheet" href="driver.css">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <meta name="theme-color" content="#ea580c">
+  <title>Driver Portal</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="driver.css">
 </head>
 <body class="portal-driver">
 
+  <!-- LOGIN SCREEN -->
   <section class="login-screen" id="loginScreen">
     <div class="login-card">
-      <div class="login-logo">W</div>
-      <p class="login-tag">WHERE IS MY BUS</p>
       <h1>Driver Login</h1>
-      <p class="login-description">Sign in to manage your route, broadcast live GPS location, and notify students.</p>
+     
 
       <form id="loginForm">
-        <label for="username">Username</label>
-        <input type="text" id="username" placeholder="Enter username" autocomplete="username" required>
+        <label for="username">Route Username</label>
+        <input type="text" id="username" placeholder="e.g. vidisha, sehore, or manit" autocomplete="username" required>
 
         <label for="password">Password</label>
         <input type="password" id="password" placeholder="Enter password" autocomplete="current-password" required>
 
         <p class="login-error" id="loginError" role="alert"></p>
-        <button type="submit" class="primary-btn login-btn">Sign In</button>
+        <button type="submit" class="primary-btn login-btn" id="loginSubmitBtn">Sign In</button>
       </form>
 
-      <div class="demo-login">
-        Demo login: <strong>driver</strong> / <strong>driver123</strong>
-      </div>
       <div class="login-back-row">
-        <a href="index.html" class="back-portal-link">← Back to Portal Selector</a>
+        <a href="index.html" class="back-portal-link">← Back to portals</a>
       </div>
     </div>
   </section>
 
+  <!-- APP SCREEN -->
   <div class="app-screen" id="appScreen" style="display:none;">
 
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-brand">
-        <div class="brand-icon">W</div>
-        <div>
-          <h2>Where Is My Bus</h2>
-          <span>Driver Portal</span>
-        </div>
+    <!-- CLEAN 2-OPTION TOP BAR -->
+    <header class="topbar">
+      <div class="topbar-route-title">
+        <span class="route-role-tag">Assigned Route</span>
+        <strong id="headerRouteName">Not Assigned</strong>
       </div>
 
-      <div class="sidebar-profile">
-        <div class="profile-avatar" id="sidebarAvatar">D</div>
-        <div>
-          <strong id="sidebarName">Driver</strong>
-          <span>Bus Driver</span>
-        </div>
-      </div>
-
-      <p class="nav-heading">MENU</p>
-      <nav class="sidebar-nav">
-        <a href="#dashboardSection" class="nav-link active">
-          <span class="nav-icon">▦</span> Dashboard
-        </a>
-        <a href="#routeSection" class="nav-link">
-          <span class="nav-icon">⌖</span> My Route &amp; GPS
-        </a>
-        <a href="#pickupSection" class="nav-link">
-          <span class="nav-icon">♧</span> Pickup Points
-        </a>
-        <a href="#noticeSection" class="nav-link">
-          <span class="nav-icon">✉</span> Send Notice
-        </a>
-        <a href="#announcementSection" class="nav-link">
-          <span class="nav-icon">◉</span> Announcements
-        </a>
+      <nav class="top-nav" aria-label="Driver navigation">
+        <button type="button" class="nav-tab active" data-section="homeSection">Home</button>
+        <button type="button" class="nav-tab" data-section="manageSection">Manage</button>
       </nav>
-
-      <div class="sidebar-bottom">
-        <div class="sidebar-help">
-          <div class="help-icon">⌖</div>
-          <div>
-            <strong>Live GPS Sync</strong>
-            <small>Firebase RTDB Enabled</small>
-          </div>
-        </div>
-        <button class="logout-btn" id="logoutBtn" type="button">
-          <span>↪</span> Logout
-        </button>
-      </div>
-    </aside>
-
-    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+    </header>
 
     <main class="main-content">
 
-      <header class="topbar">
-        <div class="topbar-left">
-          <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle menu">☰</button>
-          <div>
-            <p class="topbar-date">DRIVER WORKSPACE</p>
-            <h1>Driver Dashboard</h1>
-          </div>
-        </div>
-        <div class="topbar-user">
-          <div class="topbar-avatar" id="topbarAvatar">D</div>
-          <div>
-            <strong id="userName">Driver</strong>
-            <span id="userRole">Bus Driver</span>
-          </div>
-        </div>
-      </header>
+      <!-- HOME TAB: LIVE MAP + GPS SHARING + PICKUP POINTS + ALERTS -->
+      <section id="homeSection" class="content-section page-active">
 
-      <div class="content-area">
-
-        <section class="welcome-banner" id="dashboardSection">
-          <div>
-            <span class="welcome-label">WELCOME BACK</span>
-            <h2>Hello, <span id="welcomeName">Driver</span>!</h2>
-            <p>Here is your route information, live GPS sharing controls, and today's pickup activity.</p>
-          </div>
-          <div class="welcome-symbol">🚌</div>
-        </section>
-
-        <div class="status-message" id="routeStatus">
-          Loading your assigned route...
-        </div>
-
-        <!-- Statistics -->
-        <section class="stats-grid">
-          <article class="stat-card">
-            <div class="stat-icon red-icon">🚌</div>
-            <div>
-              <span>Assigned Bus</span>
-              <h2 id="busNumber">--</h2>
-              <small id="busModel">Bus details</small>
-            </div>
-          </article>
-
-          <article class="stat-card">
-            <div class="stat-icon blue-icon">⌖</div>
-            <div>
-              <span>Route</span>
-              <h2 id="routeName">Not assigned</h2>
-              <small id="routeCode">Route details</small>
-            </div>
-          </article>
-
-          <article class="stat-card">
-            <div class="stat-icon orange-icon">♧</div>
-            <div>
-              <span>Student Pickups</span>
-              <h2 id="pickupCount">0</h2>
-              <small>On your assigned route</small>
-            </div>
-          </article>
-
-          <article class="stat-card">
-            <div class="stat-icon green-icon">◷</div>
-            <div>
-              <span>Departure Time</span>
-              <h2 id="departureTime">--</h2>
-              <small id="arrivalTime">Arrival: --</small>
-            </div>
-          </article>
-        </section>
-
-        <!-- Route & Live GPS Sharing -->
-        <section class="content-card" id="routeSection">
+        <!-- LIVE GPS SHARING & LIVE MAP -->
+        <section class="content-card">
           <div class="section-heading">
             <div>
-              <span class="section-label">YOUR ASSIGNMENT</span>
-              <h2>Route Overview &amp; Live GPS</h2>
-              <p id="driverRouteTitle">Your assigned bus route will appear here.</p>
+              <h2>Live Bus Location &amp; Map</h2>
+              <p id="driverRouteTitle">Your device GPS broadcasts live bus location to students and management.</p>
             </div>
-            <span class="live-status" id="liveBadgePill">
-              <span></span> <em id="liveBadgeText">GPS Offline</em>
-            </span>
+            <span class="gps-pill offline" id="gpsStatePill">Offline</span>
           </div>
 
-          <div class="route-info-grid" id="driverRouteInfo">
-            <div class="route-info-item">
-              <span>Starting Point</span>
-              <strong>--</strong>
-            </div>
-            <div class="route-info-item">
-              <span>Destination</span>
-              <strong>--</strong>
-            </div>
-            <div class="route-info-item">
-              <span>Total Distance</span>
-              <strong>--</strong>
-            </div>
-            <div class="route-info-item">
-              <span>Driver Contact</span>
-              <strong>--</strong>
-            </div>
-          </div>
-
-          <!-- Live GPS Sharing Control Box -->
           <div class="gps-control-box" id="gpsControlBox">
-            <div class="gps-control-header">
-              <div>
-                <span class="section-label">REAL-TIME LOCATION SHARING</span>
-                <h3>Broadcast Bus Location to Students &amp; Management</h3>
-              </div>
-              <span class="gps-pill offline" id="gpsStatePill">Offline</span>
-            </div>
-
             <div class="gps-form-row">
-              <div class="gps-input-wrap">
-                <label for="liveBusIdInput">Bus ID (shared in Firebase)</label>
-                <input
-                  type="text"
-                  id="liveBusIdInput"
-                  placeholder="e.g. MP-04-HE-1001"
-                  autocomplete="off"
-                >
+              <div class="gps-bus-readonly">
+                <span>Assigned Bus</span>
+                <strong id="liveBusBadge">--</strong>
               </div>
               <div class="gps-btn-group">
                 <button type="button" class="primary-btn gps-toggle-btn" id="toggleTrackingBtn">
@@ -227,110 +81,143 @@
               </div>
             </div>
 
-            <p class="gps-status-text" id="gpsStatusText">
-              Press "Start Live Tracking" to share your real-time GPS position with students and management.
-            </p>
+           
 
             <div class="gps-telemetry-grid">
-              <div class="gps-metric">
-                <span>Coordinates</span>
-                <strong id="gpsCoords">--</strong>
-              </div>
-              <div class="gps-metric">
-                <span>GPS Accuracy</span>
-                <strong id="gpsAccuracy">--</strong>
-              </div>
-              <div class="gps-metric">
-                <span>Speed</span>
-                <strong id="gpsSpeed">--</strong>
-              </div>
-              <div class="gps-metric">
-                <span>Last Firebase Sync</span>
-                <strong id="gpsLastSync">Not started</strong>
-              </div>
+              <div class="gps-metric"><span>Coordinates</span><strong id="gpsCoords">--</strong></div>
+              <div class="gps-metric"><span>GPS Accuracy</span><strong id="gpsAccuracy">--</strong></div>
+              <div class="gps-metric"><span>Speed</span><strong id="gpsSpeed">--</strong></div>
+              <div class="gps-metric"><span>Last Sync</span><strong id="gpsLastSync">Not started</strong></div>
             </div>
           </div>
 
-          <div class="map-heading">
-            <h3>Live Route Map</h3>
-            <span>Road route, stops, student pickup points &amp; your live bus marker</span>
-          </div>
           <div id="driverMap" class="driver-map"></div>
         </section>
 
-        <!-- Pickup points -->
-        <section class="content-card" id="pickupSection">
+        <!-- PICKUP REQUESTS & ALERTS ON HOME -->
+        <div class="home-split-grid">
+          <section class="content-card">
+            <div class="section-heading">
+              <div>
+                <h2>Student Pickup Requests &amp; Points</h2>
+                
+              </div>
+              <span class="count-pill" id="pickupCountLabel">0 Pickups</span>
+            </div>
+            <div class="pickup-list" id="driverPickups">
+              <div class="empty-state">No pickup points requested yet.</div>
+            </div>
+          </section>
+
+          <section class="content-card">
+            <div class="section-heading">
+              <div>
+                <h2>Alerts &amp; Messages</h2>
+               
+              </div>
+            </div>
+            <div id="driverManagementNotices">
+              <div class="empty-state">No alerts right now.</div>
+            </div>
+          </section>
+        </div>
+
+      </section>
+
+
+      <!-- MANAGE TAB: READ-ONLY BUS & ROUTE INFO + SEND ALERT + LOGOUT -->
+      <section id="manageSection" class="content-section">
+
+        <!-- READ-ONLY ASSIGNED BUS & ROUTE INFO -->
+        <section class="content-card">
           <div class="section-heading">
             <div>
-              <span class="section-label">STUDENT LOCATIONS</span>
-              <h2>Student Pickup Points</h2>
-              <p>Pickup locations submitted by students on your route.</p>
+              <h2>Assigned Bus &amp; Route Info</h2>
+             
             </div>
-            <span class="count-pill" id="pickupCountLabel">0 Pickups</span>
+            <span class="count-pill">Read-only</span>
           </div>
 
-          <div class="pickup-list" id="driverPickups">
-            <div class="empty-state">No pickup points available yet.</div>
+          <div class="stats-grid">
+            <article class="stat-card">
+              <span>Assigned Bus</span>
+              <h2 id="busNumber">--</h2>
+              <small id="busModel">Bus details</small>
+            </article>
+
+            <article class="stat-card">
+              <span>Route</span>
+              <h2 id="routeName">Not assigned</h2>
+              <small id="routeCode">Route details</small>
+            </article>
+
+            <article class="stat-card">
+              <span>Student Pickups</span>
+              <h2 id="pickupCount">0</h2>
+              <small>On your assigned route</small>
+            </article>
+
+            <article class="stat-card">
+              <span>Timings</span>
+              <h2 id="departureTime">--</h2>
+              <small id="arrivalTime">Arrival: --</small>
+            </article>
+          </div>
+
+          <div class="route-info-grid" id="driverRouteInfo">
+            <div class="route-info-item"><span>Starting Point</span><strong>--</strong></div>
+            <div class="route-info-item"><span>Destination</span><strong>--</strong></div>
+            <div class="route-info-item"><span>Total Distance</span><strong>--</strong></div>
+            <div class="route-info-item"><span>Driver &amp; Contact</span><strong>--</strong></div>
           </div>
         </section>
 
-        <!-- Send notice -->
-        <section class="content-card" id="noticeSection">
+        <!-- SEND ALERT MESSAGE TO STUDENTS -->
+        <section class="content-card">
           <div class="section-heading">
             <div>
-              <span class="section-label">COMMUNICATION</span>
-              <h2>Send Notice to Students</h2>
-              <p>Send route updates, delays, or important information.</p>
+              <h2>Send Alert Message to Students</h2>
+              
             </div>
           </div>
 
           <form id="noticeForm" class="notice-form">
             <div class="form-group">
-              <label for="noticeTitle">Notice Title</label>
-              <input type="text" id="noticeTitle" placeholder="Example: Bus running late" required>
+              <label for="noticeTitle">Alert Title</label>
+              <input type="text" id="noticeTitle" placeholder="Example: Bus delayed by 10 minutes" required>
             </div>
 
             <div class="form-group">
               <label for="noticeBody">Message</label>
-              <textarea id="noticeBody" rows="4" placeholder="Write your message for students..." required></textarea>
+              <textarea id="noticeBody" rows="4" placeholder="Write your alert message for students..." required></textarea>
             </div>
 
-            <button type="submit" class="primary-btn">Send Notice</button>
+            <button type="submit" class="primary-btn">Send Alert</button>
             <p id="noticeFeedback" class="form-feedback"></p>
           </form>
 
           <div class="sent-notices">
-            <h3>Notices Sent by You</h3>
+            <h3>Sent Alerts</h3>
             <div id="driverNotices">
-              <div class="empty-state">No notices sent yet.</div>
+              <div class="empty-state">No alerts sent yet.</div>
             </div>
           </div>
         </section>
 
-        <!-- Management announcements -->
-        <section class="content-card" id="announcementSection">
-          <div class="section-heading">
-            <div>
-              <span class="section-label">IMPORTANT UPDATES</span>
-              <h2>Management Announcements</h2>
-              <p>Messages and instructions from the management team.</p>
-            </div>
+        <section class="content-card logout-card">
+          <div>
+            <h2>Session</h2>
+            
           </div>
-
-          <div id="driverManagementNotices">
-            <div class="empty-state">No announcements available.</div>
-          </div>
+          <button class="danger-outline-btn" id="logoutBtn" type="button">Log out</button>
         </section>
 
-        <footer class="page-footer">
-          <p>Where Is My Bus · Driver Portal</p>
-        </footer>
+      </section>
 
-      </div>
     </main>
   </div>
 
-  <script src="config.js?v=3"></script>
+  <script src="config.js?v=4"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>

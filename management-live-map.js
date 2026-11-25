@@ -6,6 +6,7 @@
   let mapController = null;
   let lastLocations = {};
   let rootListenerAttached = false;
+  let knownVisibleKeys = new Set();
   const perBusRefs = new Map();
 
   function escapeHtml(value) {
@@ -28,6 +29,9 @@
   function getAppData() {
     try {
       const saved = JSON.parse(localStorage.getItem("wimb_management_data_v1") || "null");
+      if (typeof window.WIMBMergeDefaults === "function") {
+        return window.WIMBMergeDefaults(saved);
+      }
       if (saved && Array.isArray(saved.buses)) return saved;
     } catch {
       // Fallback to APP_DATA
@@ -83,6 +87,10 @@
       center: { lat: 23.2599, lng: 77.4126 },
       zoom: 11
     });
+
+    if (Object.keys(lastLocations).length) {
+      render(true);
+    }
   }
 
   function buildActiveItems(locations) {
@@ -167,9 +175,15 @@
 
   function render(fitNow = false) {
     const items = buildActiveItems(lastLocations);
+    const hasNewBus = items.some((item) => !knownVisibleKeys.has(item.key));
+    knownVisibleKeys = new Set(items.map((item) => item.key));
+
     renderFleetBar(items);
     if (!mapController) return;
-    mapController.setBusMarkers(items, { fitBounds: fitNow, singleZoom: 15 });
+    mapController.setBusMarkers(items, {
+      fitBounds: fitNow || hasNewBus,
+      singleZoom: 14
+    });
   }
 
   function attachPerBusListeners() {
@@ -238,7 +252,7 @@
   }
 
   function refresh(fitNow = false) {
-    const page = document.getElementById("mapPage");
+    const page = document.getElementById("homePage");
     if (!page || !page.classList.contains("active-page")) return;
     ensureMap();
     if (mapController) {
@@ -254,15 +268,32 @@
 
     const app = document.getElementById("managementApp");
     if (app) {
-      new MutationObserver(() => refresh(true)).observe(app, {
+      new MutationObserver(() => {
+        if (!app.classList.contains("hidden")) {
+          attachPerBusListeners();
+          refresh(true);
+        }
+      }).observe(app, {
         attributes: true,
         attributeFilter: ["class"]
       });
     }
 
     window.addEventListener("wimb:management-page", (event) => {
-      if (event.detail?.pageId === "mapPage") {
+      if (event.detail?.pageId === "homePage") {
         refresh(true);
+      }
+    });
+
+    window.addEventListener("wimb:data-updated", () => {
+      attachPerBusListeners();
+      render(false);
+    });
+
+    window.addEventListener("storage", (event) => {
+      if (event.key === "wimb_management_data_v1") {
+        attachPerBusListeners();
+        render(false);
       }
     });
 

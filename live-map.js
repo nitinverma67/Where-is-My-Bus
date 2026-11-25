@@ -1,13 +1,14 @@
-/* Shared Live Map Engine (Google Maps JavaScript API + graceful fallback)
-   Pure JavaScript, no React or build step required. */
+
 (function () {
   "use strict";
 
   var ATTRIBUTION_ID = "gmp_mcp_codeassist_v1_aistudio";
   var quotaBannerShown = false;
+  var googleAuthFailed = false;
   var mapsLoadPromise = null;
+  var activeGoogleControllers = [];
 
-  function showQuotaBanner() {
+  function showMapsErrorBanner(customMessage) {
     if (quotaBannerShown) return;
     quotaBannerShown = true;
 
@@ -19,15 +20,11 @@
       banner.id = "gmpQuotaBanner";
       banner.setAttribute("role", "alert");
       banner.style.cssText =
-        "position:sticky;top:0;z-index:9999;background:#fffbeb;border-bottom:1px solid #fde68a;" +
-        "color:#78350f;padding:10px 16px;font-size:13px;line-height:1.4;text-align:center;" +
-        "box-shadow:0 2px 8px rgba(0,0,0,0.06);font-family:Inter,Arial,sans-serif;";
-      banner.innerHTML =
-        '<span>Google Maps Platform quota reached. If you are the app owner, visit ' +
-        '<a href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors" ' +
-        'target="_blank" rel="noopener noreferrer" ' +
-        'style="text-decoration:underline;font-weight:700;color:#451a03;">maps developer site</a> ' +
-        "for instructions to update your account.</span>";
+        "position:sticky;top:0;z-index:9999;background:#fff7ed;border-bottom:1px solid #fdba74;" +
+        "color:#9a3412;padding:10px 16px;font-size:13px;line-height:1.4;text-align:center;" +
+        "box-shadow:0 2px 8px rgba(0,0,0,0.06);font-family:Plus Jakarta Sans,Arial,sans-serif;";
+      banner.textContent = customMessage ||
+        "Google Maps could not load (check API key referrer restrictions, Maps JavaScript API, or billing). Using fallback map so tracking stays active.";
       document.body.prepend(banner);
     };
 
@@ -38,19 +35,36 @@
     }
   }
 
-  // Tier 1 Quota & Auth Error Trap (Google Maps JS API)
+  function triggerGoogleFallback(reasonMsg) {
+    googleAuthFailed = true;
+    showMapsErrorBanner(reasonMsg);
+    activeGoogleControllers.slice().forEach(function (entry) {
+      if (typeof entry.switchToFallback === "function") {
+        entry.switchToFallback();
+      }
+    });
+  }
+
+  // Auth & Quota Error Trap (Google Maps JS API)
   var prevAuthFailure = window.gm_authFailure;
   window.gm_authFailure = function () {
     if (typeof prevAuthFailure === "function") prevAuthFailure();
-    showQuotaBanner();
+    triggerGoogleFallback();
   };
 
   var origConsoleError = console.error;
   console.error = function () {
     origConsoleError.apply(console, arguments);
     var msg = Array.prototype.slice.call(arguments).map(String).join(" ");
-    if (msg.indexOf("OverQuotaMapError") !== -1 || msg.indexOf("QuotaExceededError") !== -1) {
-      showQuotaBanner();
+    if (
+      msg.indexOf("OverQuotaMapError") !== -1 ||
+      msg.indexOf("QuotaExceededError") !== -1 ||
+      msg.indexOf("RefererNotAllowedMapError") !== -1 ||
+      msg.indexOf("ApiNotActivatedMapError") !== -1 ||
+      msg.indexOf("BillingNotEnabledMapError") !== -1 ||
+      msg.indexOf("InvalidKeyMapError") !== -1
+    ) {
+      triggerGoogleFallback();
     }
   };
 
@@ -175,7 +189,7 @@
   function makeStopPinElement(index, color) {
     var el = document.createElement("div");
     el.style.cssText =
-      "width:24px;height:24px;border-radius:50%;background:" + (color || "#c62828") + ";" +
+      "width:24px;height:24px;border-radius:50%;background:" + (color || "#ea580c") + ";" +
       "color:#ffffff;border:2px solid #ffffff;font:700 11px/20px Inter,Arial,sans-serif;" +
       "text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.3);cursor:pointer;transform:translateY(50%);";
     el.textContent = String(index + 1);
@@ -221,14 +235,14 @@
       "display:flex;flex-direction:column;align-items:center;cursor:pointer;";
     var badge = document.createElement("div");
     badge.style.cssText =
-      "padding:4px 9px;border-radius:999px;background:#2563eb;color:#ffffff;" +
+      "padding:4px 9px;border-radius:999px;background:#c2410c;color:#ffffff;" +
       "border:2px solid #ffffff;box-shadow:0 3px 10px rgba(0,0,0,0.3);" +
       "font:700 11px/1.2 Inter,Arial,sans-serif;white-space:nowrap;";
     badge.textContent = "📍 " + (label || "Pickup");
     var tip = document.createElement("div");
     tip.style.cssText =
       "width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;" +
-      "border-top:6px solid #2563eb;margin-top:-1px;";
+      "border-top:6px solid #c2410c;margin-top:-1px;";
     wrap.appendChild(badge);
     wrap.appendChild(tip);
     return wrap;
@@ -242,20 +256,20 @@
 
     var badge = document.createElement("div");
     badge.style.cssText =
-      "padding:4px 10px;border-radius:999px;background:#c62828;color:#ffffff;" +
-      "border:2px solid #ffffff;box-shadow:0 4px 12px rgba(198,40,40,0.4);" +
+      "padding:4px 10px;border-radius:999px;background:#ea580c;color:#ffffff;" +
+      "border:2px solid #ffffff;box-shadow:0 4px 12px rgba(234,88,12,0.4);" +
       "font:800 11px/1.2 Inter,Arial,sans-serif;white-space:nowrap;";
     badge.textContent = label || "Pickup Point";
 
     var pointer = document.createElement("div");
     pointer.style.cssText =
       "width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;" +
-      "border-top:9px solid #c62828;margin-top:-1px;";
+      "border-top:9px solid #ea580c;margin-top:-1px;";
 
     var anchorDot = document.createElement("div");
     anchorDot.style.cssText =
-      "width:12px;height:12px;border-radius:50%;background:#ffffff;border:3px solid #c62828;" +
-      "box-shadow:0 0 0 3px rgba(198,40,40,0.28);margin-top:-2px;";
+      "width:12px;height:12px;border-radius:50%;background:#ffffff;border:3px solid #ea580c;" +
+      "box-shadow:0 0 0 3px rgba(234,88,12,0.28);margin-top:-2px;";
 
     wrap.appendChild(badge);
     wrap.appendChild(pointer);
@@ -294,6 +308,8 @@
   function createGoogleController(container, opts) {
     var state = {
       type: "google",
+      fallback: null,
+      destroyed: false,
       map: null,
       mapsLib: null,
       markerLib: null,
@@ -314,25 +330,51 @@
       draftOptions: {},
       clickCallbacks: [],
       routeToken: 0,
-      readyCallbacks: []
+      readyCallbacks: [],
+      savedRouteArgs: null,
+      savedPickups: null,
+      savedDraftArgs: null,
+      savedBusArgs: null,
+      savedStudentPoint: null,
+      savedBusStudentArgs: null
     };
 
     var initCenter = opts.center || { lat: 23.2599, lng: 77.4126 };
     var initZoom = opts.zoom || 12;
 
+    function switchToFallback() {
+      if (state.destroyed || state.fallback) return;
+      state.readyCallbacks = [];
+      state.map = null;
+      container.innerHTML = "";
+      var fb = createLeafletFallback(container, { ...opts, suppressHint: true });
+      state.fallback = fb;
+      state.clickCallbacks.forEach(function (cb) { fb.onClick(cb); });
+      if (state.savedRouteArgs) fb.setRoute(state.savedRouteArgs[0], state.savedRouteArgs[1]);
+      if (state.savedPickups) fb.setPickups(state.savedPickups);
+      if (state.savedDraftArgs) fb.setDraftMarker(state.savedDraftArgs[0], state.savedDraftArgs[1]);
+      if (state.savedBusArgs) fb.setBusMarkers(state.savedBusArgs[0], state.savedBusArgs[1]);
+      if (state.savedStudentPoint) fb.setStudentLocationMarker(state.savedStudentPoint);
+      if (state.savedBusStudentArgs) {
+        fb.setBusToStudentRoute(state.savedBusStudentArgs[0], state.savedBusStudentArgs[1], state.savedBusStudentArgs[2]);
+      }
+      fb.resize();
+    }
+
+    var controllerEntry = { switchToFallback: switchToFallback };
+    activeGoogleControllers.push(controllerEntry);
+
     var readyPromise = bootstrapGoogleMaps(opts.apiKey).then(function (libs) {
+      if (googleAuthFailed || state.destroyed || state.fallback) {
+        switchToFallback();
+        return state;
+      }
       var mapsLib = libs[0];
       var markerLib = libs[1];
       var routesLib = libs[2];
       state.mapsLib = mapsLib;
       state.markerLib = markerLib;
       state.routesLib = routesLib;
-
-      if (routesLib && typeof routesLib.DirectionsService === "function") {
-        state.directionsService = new routesLib.DirectionsService();
-      } else if (window.google && window.google.maps && typeof window.google.maps.DirectionsService === "function") {
-        state.directionsService = new window.google.maps.DirectionsService();
-      }
 
       container.innerHTML = "";
       state.map = new mapsLib.Map(container, {
@@ -357,9 +399,14 @@
       state.readyCallbacks.forEach(function (fn) { fn(); });
       state.readyCallbacks = [];
       return state;
+    }).catch(function (err) {
+      console.warn("[WIMB Map] Google Maps failed to initialize, activating fallback map:", err && err.message ? err.message : err);
+      triggerGoogleFallback();
+      return state;
     });
 
     function whenReady(fn) {
+      if (state.fallback || state.destroyed) return;
       if (state.map) {
         fn();
       } else {
@@ -394,14 +441,20 @@
       ready: readyPromise,
 
       onClick: function (cb) {
-        if (typeof cb === "function") state.clickCallbacks.push(cb);
+        if (typeof cb === "function") {
+          state.clickCallbacks.push(cb);
+          if (state.fallback) state.fallback.onClick(cb);
+        }
       },
 
       getRoutePath: function () {
+        if (state.fallback) return state.fallback.getRoutePath();
         return state.routeRoadPath || [];
       },
 
       clearRoute: function () {
+        state.savedRouteArgs = null;
+        if (state.fallback) { state.fallback.clearRoute(); return; }
         state.routeToken++;
         state.routeRoadPath = [];
         whenReady(function () {
@@ -415,6 +468,8 @@
       },
 
       setRoute: function (stops, routeOptions) {
+        state.savedRouteArgs = [stops, routeOptions];
+        if (state.fallback) { state.fallback.setRoute(stops, routeOptions); return; }
         routeOptions = routeOptions || {};
         var myToken = ++state.routeToken;
         var validStopsImmediate = (stops || []).filter(function (s) {
@@ -454,7 +509,7 @@
           state.routePolyline = new state.mapsLib.Polyline({
             path: gPath,
             geodesic: true,
-            strokeColor: routeOptions.color || "#c62828",
+            strokeColor: routeOptions.color || "#ea580c",
             strokeOpacity: 0.9,
             strokeWeight: 5,
             zIndex: 20,
@@ -468,7 +523,7 @@
               position: pos,
               title: stop.name || "Stop " + (idx + 1)
             });
-            marker.append(makeStopPinElement(idx, routeOptions.color || "#c62828"));
+            marker.append(makeStopPinElement(idx, routeOptions.color || "#ea580c"));
             marker.addListener("click", function () {
               openInfo(
                 marker,
@@ -492,6 +547,8 @@
       },
 
       setPickups: function (pickups) {
+        state.savedPickups = pickups;
+        if (state.fallback) { state.fallback.setPickups(pickups); return; }
         whenReady(function () {
           state.pickupMarkers.forEach(function (m) { m.map = null; });
           state.pickupMarkers = [];
@@ -524,6 +581,8 @@
       },
 
       setDraftMarker: function (point, options) {
+        state.savedDraftArgs = point ? [point, options] : null;
+        if (state.fallback) { state.fallback.setDraftMarker(point, options); return; }
         options = options || {};
         state.draftOptions = options;
         whenReady(function () {
@@ -573,6 +632,8 @@
       },
 
       setBusMarkers: function (items, options) {
+        state.savedBusArgs = [items, options];
+        if (state.fallback) { state.fallback.setBusMarkers(items, options); return; }
         options = options || {};
         whenReady(function () {
           var keepKeys = new Set();
@@ -644,6 +705,8 @@
       },
 
       setStudentLocationMarker: function (point) {
+        state.savedStudentPoint = point || null;
+        if (state.fallback) { state.fallback.setStudentLocationMarker(point); return; }
         whenReady(function () {
           if (!point || !Number.isFinite(Number(point.lat)) || !Number.isFinite(Number(point.lng))) {
             if (state.studentMarker) {
@@ -682,6 +745,8 @@
       },
 
       clearBusToStudentRoute: function () {
+        state.savedBusStudentArgs = null;
+        if (state.fallback) { state.fallback.clearBusToStudentRoute(); return; }
         state.busToStudentToken++;
         state.lastRouteReq = null;
         whenReady(function () {
@@ -693,6 +758,8 @@
       },
 
       setBusToStudentRoute: function (busPoint, studentPoint, onMetrics) {
+        state.savedBusStudentArgs = busPoint && studentPoint ? [busPoint, studentPoint, onMetrics] : null;
+        if (state.fallback) { state.fallback.setBusToStudentRoute(busPoint, studentPoint, onMetrics); return; }
         if (!busPoint || !studentPoint) {
           controller.clearBusToStudentRoute();
           return;
@@ -728,46 +795,47 @@
             }
           }
 
-          // Try Google Maps DirectionsService first
-          if (state.directionsService && window.google && window.google.maps) {
+          // Try modern Google Maps Route.computeRoutes() first
+          if (state.routesLib && state.routesLib.Route && typeof state.routesLib.Route.computeRoutes === "function") {
             try {
-              var gResult = await new Promise(function (resolve, reject) {
-                state.directionsService.route(
-                  {
-                    origin: origin,
-                    destination: dest,
-                    travelMode: window.google.maps.TravelMode.DRIVING
-                  },
-                  function (res, status) {
-                    if (status === "OK" && res && res.routes && res.routes[0]) {
-                      resolve(res);
-                    } else {
-                      reject(new Error("Directions status: " + status));
-                    }
-                  }
-                );
+              var routeRes = await state.routesLib.Route.computeRoutes({
+                origin: origin,
+                destination: dest,
+                travelMode: "DRIVING",
+                fields: ["path", "distanceMeters", "durationMillis"],
+                internalUsageAttributionIds: [ATTRIBUTION_ID]
               });
 
               if (myToken !== state.busToStudentToken) return;
-              var route = gResult.routes[0];
-              var leg = route.legs && route.legs[0];
-              var gPath = (route.overview_path || []).map(function (pt) {
-                return { lat: pt.lat(), lng: pt.lng() };
-              });
-              if (gPath.length < 2) gPath = [origin, dest];
+              var computed = routeRes && routeRes.routes && routeRes.routes[0];
+              if (computed) {
+                var rawCoords = Array.isArray(computed.path) ? computed.path : [];
+                var gPath = rawCoords.map(function (pt) {
+                  return {
+                    lat: typeof pt.lat === "function" ? pt.lat() : Number(pt.lat),
+                    lng: typeof pt.lng === "function" ? pt.lng() : Number(pt.lng)
+                  };
+                }).filter(function (pt) {
+                  return Number.isFinite(pt.lat) && Number.isFinite(pt.lng);
+                });
+                if (gPath.length < 2) gPath = [origin, dest];
 
-              drawPurpleLine(gPath);
-              var metrics = {
-                distanceMeters: leg && leg.distance ? Number(leg.distance.value) : directMeters,
-                distanceText: leg && leg.distance ? leg.distance.text : formatDistance(directMeters),
-                durationText: leg && leg.duration ? "~" + leg.duration.text : "",
-                source: "google"
-              };
-              state.lastRouteReq = { origin: origin, dest: dest, ts: now, gPath: gPath, metrics: metrics };
-              if (typeof onMetrics === "function") onMetrics(metrics);
-              return;
+                var distM = Number(computed.distanceMeters || 0) || directMeters;
+                var durSec = Number(computed.durationMillis || 0) / 1000;
+
+                drawPurpleLine(gPath);
+                var metrics = {
+                  distanceMeters: distM,
+                  distanceText: formatDistance(distM),
+                  durationText: formatDurationSeconds(durSec),
+                  source: "google"
+                };
+                state.lastRouteReq = { origin: origin, dest: dest, ts: now, gPath: gPath, metrics: metrics };
+                if (typeof onMetrics === "function") onMetrics(metrics);
+                return;
+              }
             } catch (dirErr) {
-              console.warn("[WIMB map] Google Directions unavailable, using road fallback:", dirErr && dirErr.message ? dirErr.message : dirErr);
+              console.warn("[WIMB map] Routes library unavailable, using road fallback:", dirErr && dirErr.message ? dirErr.message : dirErr);
             }
           }
 
@@ -802,6 +870,7 @@
       },
 
       fitPoints: function (points) {
+        if (state.fallback) { state.fallback.fitPoints(points); return; }
         whenReady(function () {
           var valid = (points || []).filter(function (p) {
             return p && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng));
@@ -821,6 +890,7 @@
       },
 
       focusPoint: function (lat, lng, zoom) {
+        if (state.fallback) { state.fallback.focusPoint(lat, lng, zoom); return; }
         whenReady(function () {
           if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) return;
           state.map.panTo({ lat: Number(lat), lng: Number(lng) });
@@ -829,6 +899,7 @@
       },
 
       openBusInfo: function (key) {
+        if (state.fallback) { state.fallback.openBusInfo(key); return; }
         whenReady(function () {
           var rec = state.busMarkers.get(String(key));
           if (rec && rec.infoHtml) {
@@ -840,6 +911,7 @@
       },
 
       resize: function () {
+        if (state.fallback) { state.fallback.resize(); return; }
         whenReady(function () {
           if (window.google && window.google.maps && window.google.maps.event) {
             window.google.maps.event.trigger(state.map, "resize");
@@ -848,6 +920,14 @@
       },
 
       destroy: function () {
+        state.destroyed = true;
+        var idx = activeGoogleControllers.indexOf(controllerEntry);
+        if (idx >= 0) activeGoogleControllers.splice(idx, 1);
+        if (state.fallback) {
+          state.fallback.destroy();
+          state.fallback = null;
+          return;
+        }
         state.stopMarkers.forEach(function (m) { m.map = null; });
         state.pickupMarkers.forEach(function (m) { m.map = null; });
         state.busMarkers.forEach(function (r) { r.marker.map = null; });
@@ -900,21 +980,23 @@
       attribution: "&copy; OpenStreetMap contributors"
     }).addTo(map);
 
-    if (getComputedStyle(container).position === "static") {
-      container.style.position = "relative";
+    if (!opts.suppressHint) {
+      if (getComputedStyle(container).position === "static") {
+        container.style.position = "relative";
+      }
+      var hintBadge = document.createElement("div");
+      hintBadge.style.cssText =
+        "position:absolute;top:10px;right:10px;z-index:800;max-width:320px;" +
+        "background:rgba(255,251,235,0.97);color:#78350f;border:1px solid #fde68a;" +
+        "border-radius:8px;padding:8px 11px;font:600 11px/1.45 Inter,Arial,sans-serif;" +
+        "box-shadow:0 2px 8px rgba(0,0,0,0.12);pointer-events:auto;";
+      var originHint = window.location && window.location.origin ? window.location.origin : "http://127.0.0.1:5500";
+      hintBadge.innerHTML =
+        "Fallback map active: <code>config.js</code> has no API key loaded at <code>" +
+        escapeHtml(originHint) +
+        "</code>. Put your key in root <code>config.js</code> (and hard-refresh Ctrl+Shift+R) for Live Server, or in <code>.env</code> for <code>npm run dev</code>.";
+      container.appendChild(hintBadge);
     }
-    var hintBadge = document.createElement("div");
-    hintBadge.style.cssText =
-      "position:absolute;top:10px;right:10px;z-index:800;max-width:320px;" +
-      "background:rgba(255,251,235,0.97);color:#78350f;border:1px solid #fde68a;" +
-      "border-radius:8px;padding:8px 11px;font:600 11px/1.45 Inter,Arial,sans-serif;" +
-      "box-shadow:0 2px 8px rgba(0,0,0,0.12);pointer-events:auto;";
-    var originHint = window.location && window.location.origin ? window.location.origin : "http://127.0.0.1:5500";
-    hintBadge.innerHTML =
-      "Fallback map active: <code>config.js</code> has no API key loaded at <code>" +
-      escapeHtml(originHint) +
-      "</code>. Put your key in root <code>config.js</code> (and hard-refresh Ctrl+Shift+R) for Live Server, or in <code>.env</code> for <code>npm run dev</code>.";
-    container.appendChild(hintBadge);
 
     var routeLayer = window.L.layerGroup().addTo(map);
     var pickupLayer = window.L.layerGroup().addTo(map);
@@ -960,7 +1042,7 @@
         }
         routeRoadPath = pathToDraw;
         var line = window.L.polyline(pathToDraw, {
-          color: routeOptions.color || "#c62828",
+          color: routeOptions.color || "#ea580c",
           weight: 5,
           opacity: 0.9
         }).addTo(routeLayer);
@@ -969,7 +1051,7 @@
             radius: 6,
             color: "#ffffff",
             weight: 2,
-            fillColor: routeOptions.color || "#c62828",
+            fillColor: routeOptions.color || "#ea580c",
             fillOpacity: 1
           })
             .bindPopup("<strong>" + escapeHtml(stop.name || "Stop") + "</strong><br>Stop " + (idx + 1))
@@ -1151,11 +1233,11 @@
       var opts = options || {};
       var apiKey = getApiKey();
 
-      if (apiKey) {
+      if (apiKey && !googleAuthFailed) {
         opts.apiKey = apiKey;
         return createGoogleController(el, opts);
       }
-      return createLeafletFallback(el, opts);
+      return createLeafletFallback(el, { ...opts, suppressHint: googleAuthFailed });
     },
     isGoogleMapsActive: function () {
       return Boolean(getApiKey());

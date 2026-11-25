@@ -9,20 +9,24 @@
     session: "wimb_management_session_v1"
   };
 
-  const LOGIN = {
-    username: "admin",
-    password: "admin123",
-    name: "Bus Administrator"
-  };
+  function getLoginCredentials() {
+    const def = window.APP_DATA?.management || {};
+    return {
+      username: String(def.username || "management").trim(),
+      password: String(def.password || "Management123"),
+      name: String(def.name || "Fleet Operations")
+    };
+  }
 
-  const originalData = window.APP_DATA || {};
   let data = loadSavedData();
   let routes = data.routes;
   let buses = data.buses;
   let drivers = data.drivers;
   let notices = loadNotices();
   let selectedRouteId = "";
-  let selectedBusId = "";
+  let selectedDriverId = "";
+  let showAllOverviewRoutes = false;
+  let showAllNotices = false;
 
   function clone(value) {
     return JSON.parse(JSON.stringify(value));
@@ -32,14 +36,16 @@
     try {
       const saved = localStorage.getItem(KEYS.data);
       const parsed = saved ? JSON.parse(saved) : null;
-
+      if (typeof window.WIMBMergeDefaults === "function") {
+        return window.WIMBMergeDefaults(parsed);
+      }
       if (parsed && Array.isArray(parsed.routes) && Array.isArray(parsed.buses)) {
         return {
           routes: parsed.routes,
           buses: parsed.buses,
           drivers: Array.isArray(parsed.drivers) && parsed.drivers.length
             ? parsed.drivers
-            : clone(originalData.drivers || [])
+            : clone(window.APP_DATA?.drivers || [])
         };
       }
     } catch (error) {
@@ -47,9 +53,9 @@
     }
 
     return {
-      routes: clone(originalData.routes || []),
-      buses: clone(originalData.buses || []),
-      drivers: clone(originalData.drivers || [])
+      routes: clone(window.APP_DATA?.routes || []),
+      buses: clone(window.APP_DATA?.buses || []),
+      drivers: clone(window.APP_DATA?.drivers || [])
     };
   }
 
@@ -64,13 +70,9 @@
 
   function saveData() {
     data = { routes, buses, drivers };
-
     try {
       localStorage.setItem(KEYS.data, JSON.stringify(data));
-      window.APP_DATA = data;
-      window.dispatchEvent(new CustomEvent("wimb:data-updated", {
-        detail: { key: KEYS.data }
-      }));
+      window.dispatchEvent(new CustomEvent("wimb:data-updated", { detail: { key: KEYS.data } }));
       return true;
     } catch (error) {
       console.error("Could not save data:", error);
@@ -81,9 +83,7 @@
   function saveNotices() {
     try {
       localStorage.setItem(KEYS.notices, JSON.stringify(notices));
-      window.dispatchEvent(new CustomEvent("wimb:data-updated", {
-        detail: { key: KEYS.notices }
-      }));
+      window.dispatchEvent(new CustomEvent("wimb:data-updated", { detail: { key: KEYS.notices } }));
       return true;
     } catch (error) {
       console.error("Could not save alerts:", error);
@@ -106,47 +106,41 @@
   }
 
   function makeId(prefix) {
-    return prefix + "-" + Date.now() + "-" +
-      Math.random().toString(36).slice(2, 7);
+    return prefix + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
   }
 
   function getRoute(id) {
-    return routes.find(route => text(route.id) === text(id));
+    return routes.find((route) => text(route.id) === text(id)) || null;
   }
 
   function getBus(id) {
-    return buses.find(bus => text(bus.id) === text(id));
+    return buses.find((bus) => text(bus.id) === text(id)) || null;
   }
 
   function getDriver(id) {
-    return drivers.find(driver => text(driver.id) === text(id));
+    return drivers.find((driver) => text(driver.id) === text(id)) || null;
   }
 
   function getBusForRoute(route) {
     if (!route) return null;
-
-    return buses.find(bus =>
+    return buses.find((bus) =>
       text(bus.id) === text(route.assignedBusId) ||
       text(bus.assignedRouteId) === text(route.id)
     ) || null;
   }
 
-  function getDriverForBus(bus) {
+  function getDriverForRoute(route) {
+    const bus = getBusForRoute(route);
     if (!bus) return null;
-
     return getDriver(bus.assignedDriverId) ||
-      drivers.find(driver =>
+      drivers.find((driver) =>
         text(driver.assignedBusId) === text(bus.id) ||
-        text(driver.busId) === text(bus.id)
+        text(driver.assignedRouteId) === text(route.id)
       ) || null;
   }
 
   function getStopName(stop) {
     return text(stop.name || stop.stopName || stop.location);
-  }
-
-  function getStopLandmark(stop) {
-    return text(stop.landmark || stop.nearbyLandmark);
   }
 
   function setVisible(element, visible) {
@@ -155,7 +149,6 @@
 
   function fillSelect(select, items, placeholder, getId, getLabel) {
     if (!select) return;
-
     const oldValue = select.value;
     select.innerHTML = "";
 
@@ -164,14 +157,14 @@
     option.textContent = placeholder;
     select.appendChild(option);
 
-    items.forEach(item => {
+    items.forEach((item) => {
       const itemOption = document.createElement("option");
       itemOption.value = text(getId(item));
       itemOption.textContent = text(getLabel(item));
       select.appendChild(itemOption);
     });
 
-    if (items.some(item => text(getId(item)) === oldValue)) {
+    if (items.some((item) => text(getId(item)) === oldValue)) {
       select.value = oldValue;
     }
   }
@@ -183,9 +176,11 @@
   }
 
   function busLabel(bus) {
-    return `${bus.busNumber || bus.id || "Bus"}${
-      bus.model ? " - " + bus.model : ""
-    }`;
+    return `${bus.busNumber || bus.id || "Bus"}${bus.model ? " - " + bus.model : ""}`;
+  }
+
+  function driverLabel(driver) {
+    return `${driver.name || driver.username || "Driver"}${driver.phone ? " (" + driver.phone + ")" : ""}`;
   }
 
   function showFeedback(element, message) {
@@ -195,43 +190,16 @@
   }
 
   function renderStats() {
-    $("#routeCount").textContent = routes.length;
-    $("#busCount").textContent = buses.length;
-    $("#driverCount").textContent = drivers.length;
+    if ($("#routeCount")) $("#routeCount").textContent = routes.length;
+    if ($("#busCount")) $("#busCount").textContent = buses.length;
+    if ($("#driverCount")) $("#driverCount").textContent = drivers.length;
   }
 
   function renderSelectors() {
-    fillSelect(
-      $("#routeSelector"),
-      routes,
-      "Select a route",
-      route => route.id,
-      routeLabel
-    );
-
-    fillSelect(
-      $("#assignedBus"),
-      buses,
-      "No bus assigned",
-      bus => bus.id,
-      busLabel
-    );
-
-    fillSelect(
-      $("#busSelector"),
-      buses,
-      "Select a bus",
-      bus => bus.id,
-      busLabel
-    );
-
-    fillSelect(
-      $("#noticeRoute"),
-      routes,
-      "All routes",
-      route => route.id,
-      routeLabel
-    );
+    fillSelect($("#routeSelector"), routes, "Select a route", (route) => route.id, routeLabel);
+    fillSelect($("#assignedBus"), buses, "No bus assigned", (bus) => bus.id, busLabel);
+    fillSelect($("#driverSelector"), drivers, "Select a driver", (d) => d.id, driverLabel);
+    fillSelect($("#noticeRoute"), routes, "All routes", (route) => route.id, routeLabel);
 
     const allOption = $("#noticeRoute")?.querySelector('option[value=""]');
     if (allOption) allOption.value = "all";
@@ -244,6 +212,7 @@
     renderNoticeList();
   }
 
+  /* HOME PAGE: READ-ONLY ROUTE LIST (1 ITEM + SHOW ALL TOGGLE) */
   function renderRouteList() {
     const container = $("#routeList");
     if (!container) return;
@@ -253,30 +222,31 @@
       return;
     }
 
-    container.innerHTML = routes.map(route => {
-      const bus = getBusForRoute(route);
-      const stops = Array.isArray(route.stops) ? route.stops : [];
+    const visible = showAllOverviewRoutes ? routes : routes.slice(0, 1);
+    const toggleBtn = routes.length > 1
+      ? `<button type="button" class="secondary-btn show-all-toggle-btn" data-toggle-mgmt-list="routes">${
+          showAllOverviewRoutes ? "Show First Only" : `Show All Routes (${routes.length})`
+        }</button>`
+      : "";
 
-      return `
-        <article class="route-card">
-          <h3>${escapeHTML(route.routeCode || route.id)}:
-              ${escapeHTML(route.routeName || "Unnamed route")}</h3>
-          <p><strong>From:</strong> ${escapeHTML(route.startPoint)}</p>
-          <p><strong>To:</strong> ${escapeHTML(route.destination)}</p>
-          <p><strong>Departure:</strong>
-              ${escapeHTML(route.scheduledStartTime || route.departureTime || "Not set")}</p>
-          <p><strong>Arrival:</strong>
-              ${escapeHTML(route.scheduledArrivalTime || route.arrivalTime || "Not set")}</p>
-          <p><strong>Bus:</strong> ${escapeHTML(bus ? bus.busNumber : "Not assigned")}</p>
-          <p><strong>Stops:</strong> ${stops.length}</p>
-          <div class="actions">
-            <button type="button" class="secondary-btn" data-edit-route="${escapeHTML(route.id)}">
-              Edit route
-            </button>
-          </div>
-        </article>
-      `;
-    }).join("");
+    container.innerHTML = `
+      <div class="overview-items-wrap${showAllOverviewRoutes ? " is-expanded" : ""}">
+        ${visible.map((route) => {
+          const bus = getBusForRoute(route);
+          const driver = getDriverForRoute(route);
+          const stops = Array.isArray(route.stops) ? route.stops : [];
+
+          return `
+            <article class="route-card">
+              <h3>${escapeHTML(route.routeCode || route.id)}: ${escapeHTML(route.routeName || "Unnamed route")}</h3>
+              <p><strong>Bus:</strong> ${escapeHTML(bus ? bus.busNumber : "Not assigned")} · <strong>Driver:</strong> ${escapeHTML(driver?.name || bus?.driverName || "--")}</p>
+              <p><strong>Timings:</strong> ${escapeHTML(route.scheduledStartTime || "--")} – ${escapeHTML(route.scheduledArrivalTime || "--")} · <strong>Stops:</strong> ${stops.length}</p>
+            </article>
+          `;
+        }).join("")}
+      </div>
+      ${toggleBtn}
+    `;
   }
 
   function renderNoticeList() {
@@ -284,154 +254,260 @@
     if (!container) return;
 
     if (!notices.length) {
-      container.innerHTML = '<p class="muted">No management alerts have been published.</p>';
+      container.innerHTML = '<p class="muted">No alerts have been published yet.</p>';
       return;
     }
 
-    container.innerHTML = notices.slice().reverse().slice(0, 12).map(notice => {
-      const audience = {
-        both: "Students and drivers",
-        student: "Students only",
-        driver: "Drivers only"
-      }[notice.audience] || notice.audience || "All users";
+    const ordered = notices.slice().reverse();
+    const visible = showAllNotices ? ordered : ordered.slice(0, 1);
+    const toggleBtn = ordered.length > 1
+      ? `<button type="button" class="secondary-btn show-all-toggle-btn" data-toggle-mgmt-list="notices">${
+          showAllNotices ? "Show Latest Only" : `Show All Messages (${ordered.length})`
+        }</button>`
+      : "";
 
-      const route = notice.routeId && notice.routeId !== "all"
-        ? getRoute(notice.routeId)
-        : null;
+    container.innerHTML = `
+      <div class="overview-items-wrap${showAllNotices ? " is-expanded" : ""}">
+        ${visible.map((notice) => {
+          const audience = {
+            both: "Students & drivers",
+            student: "Students only",
+            driver: "Drivers only"
+          }[notice.audience] || notice.audience || "All users";
 
+          const route = notice.routeId && notice.routeId !== "all" ? getRoute(notice.routeId) : null;
+
+          return `
+            <article class="notice-card">
+              <h3>${escapeHTML(notice.title)}</h3>
+              <p>${escapeHTML(notice.body)}</p>
+              <p class="muted">${escapeHTML(audience)} · ${escapeHTML(route ? routeLabel(route) : "All routes")}</p>
+              <p class="muted">${escapeHTML(notice.createdAt || notice.date || "")}</p>
+            </article>
+          `;
+        }).join("")}
+      </div>
+      ${toggleBtn}
+    `;
+  }
+
+  /* MANAGE PAGE: SUMMARY + STEP-BY-STEP EDITOR */
+  function renderRouteSummary(route) {
+    if (!route) {
+      setVisible($("#routeSummaryCard"), false);
+      setVisible($("#routeEditor"), false);
+      return;
+    }
+
+    const bus = getBusForRoute(route);
+    const driver = getDriverForRoute(route);
+    const stops = Array.isArray(route.stops) ? route.stops : [];
+
+    $("#summaryRouteTitle").textContent = route.routeName || "Unnamed route";
+    $("#summaryRouteSub").textContent = `${route.routeCode || route.id} · ${route.startPoint || "--"} to ${route.destination || "--"}`;
+
+    $("#routeSummaryDetails").innerHTML = `
+      <div class="summary-item">
+        <small>Driver Name</small>
+        <b>${escapeHTML(driver?.name || bus?.driverName || "Not assigned")}</b>
+      </div>
+      <div class="summary-item">
+        <small>Driver Phone</small>
+        <b>${escapeHTML(driver?.phone || bus?.driverPhone || "--")}</b>
+      </div>
+      <div class="summary-item">
+        <small>Bus Number</small>
+        <b>${escapeHTML(bus?.busNumber || "Not assigned")}</b>
+      </div>
+      <div class="summary-item">
+        <small>Timings</small>
+        <b>${escapeHTML(route.scheduledStartTime || "--")} – ${escapeHTML(route.scheduledArrivalTime || "--")}</b>
+      </div>
+      <div class="summary-item">
+        <small>Stops</small>
+        <b>${stops.length} stops</b>
+      </div>
+      <div class="summary-item">
+        <small>Distance</small>
+        <b>${route.totalDistanceKm != null ? escapeHTML(route.totalDistanceKm) + " km" : "--"}</b>
+      </div>
+    `;
+
+    setVisible($("#routeSummaryCard"), true);
+  }
+
+  function renderCurrentDriverList() {
+    const container = $("#currentDriverList");
+    if (!container) return;
+
+    if (!drivers.length) {
+      container.innerHTML = '<p class="muted">No drivers registered yet.</p>';
+      return;
+    }
+
+    container.innerHTML = drivers.map((drv) => {
+      const assignedRoute = getRoute(drv.assignedRouteId);
+      const selected = text(drv.id) === text(selectedDriverId);
       return `
-        <article class="notice-card">
-          <h3>${escapeHTML(notice.title)}</h3>
-          <p>${escapeHTML(notice.body)}</p>
-          <p class="muted">
-            Audience: ${escapeHTML(audience)} |
-            Route: ${escapeHTML(route ? routeLabel(route) : "All routes")}
-          </p>
-          <p class="muted">${escapeHTML(notice.createdAt || notice.date || "")}</p>
-        </article>
+        <button type="button" class="driver-option-card${selected ? " selected" : ""}" data-pick-driver="${escapeHTML(drv.id)}">
+          <strong>${escapeHTML(drv.name || drv.username || "Driver")}</strong>
+          <small>${escapeHTML(drv.phone || "No phone")}${assignedRoute ? " · " + escapeHTML(assignedRoute.routeCode || assignedRoute.startPoint) : ""}</small>
+        </button>
       `;
     }).join("");
   }
 
-  function openRouteEditor(routeId) {
-    const route = getRoute(routeId);
-    if (!route) return;
-
-    selectedRouteId = text(route.id);
-    $("#routeSelector").value = selectedRouteId;
-
-    $("#routeCode").value = text(route.routeCode);
-    $("#routeName").value = text(route.routeName);
-    $("#startPoint").value = text(route.startPoint);
-    $("#destination").value = text(route.destination);
-
-    $("#departureTime").value = text(
-      route.scheduledStartTime || route.departureTime
-    );
-
-    $("#arrivalTime").value = text(
-      route.scheduledArrivalTime || route.arrivalTime
-    );
-
-    $("#distanceKm").value = route.totalDistanceKm ?? route.distanceKm ?? "";
-
-    const assignedBus = getBusForRoute(route);
-    $("#assignedBus").value = assignedBus ? text(assignedBus.id) : "";
-
-    renderStopsEditor(route);
-    setVisible($("#routeEditor"), true);
-    setVisible($("#routeFeedback"), false);
+  function fillBusFields(busId) {
+    const bus = getBus(busId);
+    if ($("#busNumber")) $("#busNumber").value = text(bus?.busNumber);
+    if ($("#busModel")) $("#busModel").value = text(bus?.model);
+    if ($("#busCapacity")) $("#busCapacity").value = bus?.capacity ?? "";
+    if ($("#busStatus")) $("#busStatus").value = text(bus?.status || "on_route");
   }
 
   function renderStopsEditor(route) {
     const container = $("#stopsEditor");
-    const stops = Array.isArray(route.stops) ? route.stops : [];
+    const stops = (Array.isArray(route.stops) ? route.stops : [])
+      .slice()
+      .sort((a, b) => Number(a.sequenceOrder || 0) - Number(b.sequenceOrder || 0));
 
     if (!stops.length) {
-      container.innerHTML = '<p class="muted">No stops added yet. Use Add stop.</p>';
+      container.innerHTML = '<p class="muted">No stops added yet. Click "+ Add Stop".</p>';
       return;
     }
 
     container.innerHTML = stops.map((stop, index) => `
-      <div class="stop-editor" data-stop-index="${index}">
-        <div class="top-actions">
-          <strong>Stop ${index + 1}</strong>
-          <button type="button" class="danger-btn" data-remove-stop="${index}">
-            Remove stop
-          </button>
+      <div class="stop-row-editor" data-stop-index="${index}">
+        <div class="field">
+          <label>Order</label>
+          <input data-stop-field="sequenceOrder" type="number" min="1" value="${escapeHTML(stop.sequenceOrder ?? index + 1)}" required>
         </div>
 
-        <div class="form-grid">
-          <div class="field">
-            <label>Stop name</label>
-            <input data-stop-field="name" value="${escapeHTML(getStopName(stop))}" required>
-          </div>
-
-          <div class="field">
-            <label>Landmark</label>
-            <input data-stop-field="landmark" value="${escapeHTML(getStopLandmark(stop))}">
-          </div>
-
-          <div class="field">
-            <label>Scheduled time</label>
-            <input data-stop-field="scheduledTime"
-              value="${escapeHTML(stop.scheduledTime || stop.time || "")}"
-              placeholder="07:10 AM">
-          </div>
-
-          <div class="field">
-            <label>Sequence order</label>
-            <input data-stop-field="sequenceOrder" type="number" min="1"
-              value="${escapeHTML(stop.sequenceOrder ?? index + 1)}">
-          </div>
-
-          <div class="field">
-            <label>Latitude</label>
-            <input data-stop-field="lat" type="number" step="any"
-              value="${escapeHTML(stop.lat ?? "")}">
-          </div>
-
-          <div class="field">
-            <label>Longitude</label>
-            <input data-stop-field="lng" type="number" step="any"
-              value="${escapeHTML(stop.lng ?? "")}">
-          </div>
+        <div class="field">
+          <label>Stop Name</label>
+          <input data-stop-field="name" value="${escapeHTML(getStopName(stop))}" required>
         </div>
+
+        <div class="field">
+          <label>Scheduled Time</label>
+          <input data-stop-field="scheduledTime" value="${escapeHTML(stop.scheduledTime || stop.time || "")}" placeholder="07:10 AM">
+        </div>
+
+        <button type="button" class="danger-btn" data-remove-stop="${index}">Delete</button>
       </div>
     `).join("");
   }
 
   function readStopsFromEditor() {
-    const cards = [...$("#stopsEditor").querySelectorAll(".stop-editor")];
+    const cards = [...$("#stopsEditor").querySelectorAll(".stop-row-editor")];
+    const existingStops = (getRoute(selectedRouteId)?.stops || [])
+      .slice()
+      .sort((a, b) => Number(a.sequenceOrder || 0) - Number(b.sequenceOrder || 0));
 
     return cards.map((card, index) => {
-      const oldStop = getRoute(selectedRouteId)?.stops?.[index] || {};
-      const getValue = field =>
-        card.querySelector(`[data-stop-field="${field}"]`)?.value.trim() ?? "";
+      const oldStop = existingStops[index] || {};
+      const getValue = (field) => card.querySelector(`[data-stop-field="${field}"]`)?.value.trim() ?? "";
 
-      const stop = {
+      return {
         ...oldStop,
         id: oldStop.id || makeId("stop"),
         name: getValue("name"),
-        landmark: getValue("landmark"),
         scheduledTime: getValue("scheduledTime"),
         sequenceOrder: Number(getValue("sequenceOrder")) || index + 1
       };
-
-      const lat = getValue("lat");
-      const lng = getValue("lng");
-
-      if (lat !== "") stop.lat = Number(lat);
-      else delete stop.lat;
-
-      if (lng !== "") stop.lng = Number(lng);
-      else delete stop.lng;
-
-      return stop;
     }).sort((a, b) => a.sequenceOrder - b.sequenceOrder);
   }
 
-  function saveRoute(event) {
+  function populateRouteEditor(route) {
+    if (!route) return;
+
+    $("#routeCode").value = text(route.routeCode);
+    $("#routeName").value = text(route.routeName);
+    $("#startPoint").value = text(route.startPoint);
+    $("#destination").value = text(route.destination);
+    $("#departureTime").value = text(route.scheduledStartTime || route.departureTime);
+    $("#arrivalTime").value = text(route.scheduledArrivalTime || route.arrivalTime);
+    $("#distanceKm").value = route.totalDistanceKm ?? route.distanceKm ?? "";
+
+    const assignedBus = getBusForRoute(route);
+    $("#assignedBus").value = assignedBus ? text(assignedBus.id) : "";
+    fillBusFields(assignedBus ? assignedBus.id : "");
+
+    const driver = getDriverForRoute(route);
+    selectedDriverId = driver ? text(driver.id) : "";
+    if ($("#driverSelector")) $("#driverSelector").value = selectedDriverId;
+    renderCurrentDriverList();
+    renderStopsEditor(route);
+  }
+
+  function selectRoute(routeId, keepEditorOpen = false) {
+    const route = getRoute(routeId);
+    if (!route) {
+      selectedRouteId = "";
+      renderRouteSummary(null);
+      return;
+    }
+
+    selectedRouteId = text(route.id);
+    if ($("#routeSelector")) $("#routeSelector").value = selectedRouteId;
+
+    renderRouteSummary(route);
+    populateRouteEditor(route);
+
+    if (!keepEditorOpen) {
+      setVisible($("#routeEditor"), false);
+      $("#toggleEditRouteBtn").textContent = "Edit Route";
+    }
+    setVisible($("#routeFeedback"), false);
+  }
+
+  function activateEditorTab(tabId) {
+    document.querySelectorAll(".editor-tab[data-editor-tab]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.editorTab === tabId);
+    });
+    document.querySelectorAll(".editor-tab-panel").forEach((panel) => {
+      panel.classList.toggle("active", panel.id === tabId);
+    });
+  }
+
+  function createAndAssignDriver() {
+    const name = $("#newDriverName").value.trim();
+    const phone = $("#newDriverPhone").value.trim();
+    const username = $("#newDriverUsername").value.trim().toLowerCase();
+    const password = $("#newDriverPassword").value;
+
+    if (!name) {
+      showFeedback($("#routeFeedback"), "Enter the new driver's name.");
+      return;
+    }
+
+    const newDrv = {
+      id: makeId("drv"),
+      username: username || name.toLowerCase().replace(/\s+/g, ""),
+      password: password || "driver123",
+      name,
+      phone,
+      assignedBusId: $("#assignedBus").value || "",
+      assignedRouteId: selectedRouteId || ""
+    };
+
+    drivers.push(newDrv);
+    selectedDriverId = newDrv.id;
+
+    // Reset and close Add Driver box
+    $("#newDriverName").value = "";
+    $("#newDriverPhone").value = "";
+    $("#newDriverUsername").value = "";
+    $("#newDriverPassword").value = "";
+    setVisible($("#addDriverFormBox"), false);
+
+    renderSelectors();
+    $("#driverSelector").value = selectedDriverId;
+    renderCurrentDriverList();
+    showFeedback($("#routeFeedback"), `Driver "${name}" added. Click "Save Route Changes" to persist assignment.`);
+  }
+
+  function saveRouteChanges(event) {
     event.preventDefault();
 
     const route = getRoute(selectedRouteId);
@@ -450,47 +526,51 @@
     route.totalDistanceKm = distance === "" ? null : Number(distance);
     route.stops = readStopsFromEditor();
     route.assignedBusId = assignedBusId || "";
+    if (route.departureTime !== undefined) route.departureTime = route.scheduledStartTime;
+    if (route.arrivalTime !== undefined) route.arrivalTime = route.scheduledArrivalTime;
 
-    if (route.departureTime !== undefined) {
-      route.departureTime = route.scheduledStartTime;
-    }
-
-    if (route.arrivalTime !== undefined) {
-      route.arrivalTime = route.scheduledArrivalTime;
-    }
-
-    buses.forEach(bus => {
-      if (text(bus.assignedRouteId) === text(route.id)) {
-        bus.assignedRouteId = "";
+    buses.forEach((b) => {
+      if (text(b.assignedRouteId) === text(route.id) && text(b.id) !== text(assignedBusId)) {
+        b.assignedRouteId = "";
       }
     });
 
     const bus = getBus(assignedBusId);
+    const chosenDriver = getDriver(selectedDriverId || $("#driverSelector")?.value);
+
     if (bus) {
       bus.assignedRouteId = route.id;
+      bus.busNumber = $("#busNumber").value.trim() || bus.busNumber;
+      bus.model = $("#busModel").value.trim();
+      bus.capacity = $("#busCapacity").value === "" ? null : Number($("#busCapacity").value);
+      bus.status = $("#busStatus").value || "on_route";
+
+      if (chosenDriver) {
+        chosenDriver.assignedBusId = bus.id;
+        chosenDriver.assignedRouteId = route.id;
+        bus.assignedDriverId = chosenDriver.id;
+        bus.driverName = chosenDriver.name;
+        bus.driverPhone = chosenDriver.phone || "";
+      }
     }
 
     if (saveData()) {
       renderAll();
-      openRouteEditor(route.id);
-      showFeedback($("#routeFeedback"), "Route changes saved and synced.");
+      selectRoute(route.id, true);
+      showFeedback($("#routeFeedback"), "Route, driver, bus, timing, and stops saved and synced.");
     } else {
-      showFeedback($("#routeFeedback"), "Could not save changes. Check browser storage.");
+      showFeedback($("#routeFeedback"), "Could not save changes.");
     }
   }
 
   function addStop() {
     const route = getRoute(selectedRouteId);
-    if (!route) {
-      showFeedback($("#routeFeedback"), "Select a route first.");
-      return;
-    }
+    if (!route) return;
 
     const stops = readStopsFromEditor();
     stops.push({
       id: makeId("stop"),
       name: "",
-      landmark: "",
       scheduledTime: "",
       sequenceOrder: stops.length + 1
     });
@@ -511,73 +591,6 @@
     renderStopsEditor(route);
   }
 
-  function openBusEditor(busId) {
-    const bus = getBus(busId);
-    if (!bus) return;
-
-    selectedBusId = text(bus.id);
-    $("#busSelector").value = selectedBusId;
-
-    const driver = getDriverForBus(bus);
-
-    $("#busNumber").value = text(bus.busNumber);
-    $("#busModel").value = text(bus.model);
-    $("#busCapacity").value = bus.capacity ?? "";
-    $("#driverName").value = text(
-      driver?.name || bus.driverName || bus.assignedDriverName
-    );
-    $("#driverPhone").value = text(
-      driver?.phone || bus.driverPhone || bus.assignedDriverPhone
-    );
-    $("#busStatus").value = text(bus.status || "available");
-
-    setVisible($("#busForm"), true);
-    setVisible($("#busFeedback"), false);
-  }
-
-  function saveBus(event) {
-    event.preventDefault();
-
-    const bus = getBus(selectedBusId);
-    if (!bus) return;
-
-    bus.busNumber = $("#busNumber").value.trim();
-    bus.model = $("#busModel").value.trim();
-    bus.capacity = $("#busCapacity").value === ""
-      ? null
-      : Number($("#busCapacity").value);
-    bus.status = $("#busStatus").value;
-
-    const name = $("#driverName").value.trim();
-    const phone = $("#driverPhone").value.trim();
-
-    let driver = getDriverForBus(bus);
-
-    if (!driver) {
-      driver = {
-        id: makeId("driver"),
-        assignedBusId: bus.id
-      };
-      drivers.push(driver);
-    }
-
-    driver.name = name;
-    driver.phone = phone;
-    driver.assignedBusId = bus.id;
-
-    bus.assignedDriverId = driver.id;
-    bus.driverName = name;
-    bus.driverPhone = phone;
-
-    if (saveData()) {
-      renderAll();
-      openBusEditor(bus.id);
-      showFeedback($("#busFeedback"), "Bus and driver details saved and synced.");
-    } else {
-      showFeedback($("#busFeedback"), "Could not save bus details. Check browser storage.");
-    }
-  }
-
   function publishNotice(event) {
     event.preventDefault();
 
@@ -591,7 +604,7 @@
       return;
     }
 
-    const notice = {
+    notices.push({
       id: makeId("notice"),
       source: "management",
       title,
@@ -599,9 +612,7 @@
       audience,
       routeId,
       createdAt: new Date().toLocaleString()
-    };
-
-    notices.push(notice);
+    });
 
     if (!saveNotices()) {
       notices.pop();
@@ -611,133 +622,86 @@
 
     $("#noticeForm").reset();
     $("#noticeRoute").value = "all";
-
-    showFeedback(
-      $("#noticeFeedback"),
-      "Alert published and synced to students and drivers."
-    );
-
+    showFeedback($("#noticeFeedback"), "Alert sent and synced to portals.");
     renderNoticeList();
   }
 
-  function exportBackup() {
-    const backup = {
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      routes,
-      buses,
-      drivers,
-      notices
-    };
-
-    const blob = new Blob(
-      [JSON.stringify(backup, null, 2)],
-      { type: "application/json" }
-    );
-
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "bus-management-backup.json";
-    anchor.click();
-    URL.revokeObjectURL(url);
-
-    showFeedback($("#backupFeedback"), "Backup exported.");
-  }
-
-  function importBackupFile(file) {
-    if (!file) return;
-
-    const reader = new FileReader();
-
-    reader.onload = () => {
-      try {
-        const backup = JSON.parse(reader.result);
-
-        if (!Array.isArray(backup.routes) || !Array.isArray(backup.buses)) {
-          throw new Error("The file does not contain valid routes and buses.");
-        }
-
-        routes = backup.routes;
-        buses = backup.buses;
-        drivers = Array.isArray(backup.drivers) ? backup.drivers : [];
-        notices = Array.isArray(backup.notices) ? backup.notices : [];
-
-        if (saveData()) {
-          saveNotices();
-          selectedRouteId = "";
-          selectedBusId = "";
-          setVisible($("#routeEditor"), false);
-          setVisible($("#busForm"), false);
-          renderAll();
-          showFeedback($("#backupFeedback"), "Backup imported and synced successfully.");
-        }
-      } catch (error) {
-        showFeedback(
-          $("#backupFeedback"),
-          "Import failed: " + error.message
-        );
-      }
-    };
-
-    reader.onerror = () => {
-      showFeedback($("#backupFeedback"), "Could not read the selected file.");
-    };
-
-    reader.readAsText(file);
-  }
-
-  function login(event) {
+  async function login(event) {
     event.preventDefault();
 
-    const username = $("#managerUsername").value.trim();
+    const creds = getLoginCredentials();
+    const username = $("#managerUsername").value.trim().toLowerCase();
     const password = $("#managerPassword").value;
+    const submitBtn = $("#loginSubmitBtn");
 
-    if (username !== LOGIN.username || password !== LOGIN.password) {
-      $("#loginError").textContent = "Invalid username or password. Use admin / admin123.";
+    if (username !== creds.username.toLowerCase() || password !== creds.password) {
+      $("#loginError").textContent = "Invalid management username or password.";
       return;
     }
 
-    localStorage.setItem(KEYS.session, JSON.stringify({
-      username,
-      name: LOGIN.name
-    }));
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      if (window.WIMBSessionLock) {
+        const lock = await window.WIMBSessionLock.acquire("management", creds.username.toLowerCase());
+        if (!lock.ok) {
+          $("#loginError").textContent = lock.reason || "Management account is already active elsewhere.";
+          return;
+        }
+      }
 
-    openManagement();
+      localStorage.setItem(KEYS.session, JSON.stringify({
+        username: creds.username.toLowerCase(),
+        name: creds.name
+      }));
+
+      openManagement();
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
   }
 
   function openManagement() {
     setVisible($("#loginScreen"), false);
     setVisible($("#managementApp"), true);
-    setVisible($("#logoutBtn"), true);
-
-    $("#managerName").textContent = LOGIN.name;
     $("#loginError").textContent = "";
 
     renderAll();
+
+    if (routes.length && !selectedRouteId) {
+      selectRoute(routes[0].id, false);
+    }
   }
 
   function logout() {
+    const creds = getLoginCredentials();
     localStorage.removeItem(KEYS.session);
+    if (window.WIMBSessionLock) {
+      window.WIMBSessionLock.release("management", creds.username.toLowerCase());
+    }
 
     setVisible($("#managementApp"), false);
     setVisible($("#loginScreen"), true);
-    setVisible($("#logoutBtn"), false);
-
-    $("#managerName").textContent = "";
-    $("#loginForm").reset();
+    $("#loginForm")?.reset();
   }
 
-  function restoreSession() {
+  async function restoreSession() {
+    const creds = getLoginCredentials();
     try {
       const session = JSON.parse(localStorage.getItem(KEYS.session) || "null");
-
-      if (session?.username === LOGIN.username) {
+      if (session && String(session.username || "").toLowerCase() === creds.username.toLowerCase()) {
+        if (window.WIMBSessionLock) {
+          const lock = await window.WIMBSessionLock.acquire("management", creds.username.toLowerCase());
+          if (!lock.ok) {
+            localStorage.removeItem(KEYS.session);
+            setVisible($("#managementApp"), false);
+            setVisible($("#loginScreen"), true);
+            return;
+          }
+        }
         openManagement();
       } else {
         setVisible($("#managementApp"), false);
         setVisible($("#loginScreen"), true);
-        setVisible($("#logoutBtn"), false);
       }
     } catch {
       logout();
@@ -745,71 +709,81 @@
   }
 
   function wireEvents() {
-    $("#loginForm").addEventListener("submit", login);
-    $("#logoutBtn").addEventListener("click", logout);
+    $("#loginForm")?.addEventListener("submit", login);
+    $("#logoutBtn")?.addEventListener("click", logout);
 
-    $("#routeSelector").addEventListener("change", event => {
-      if (!event.target.value) {
-        selectedRouteId = "";
-        setVisible($("#routeEditor"), false);
-        return;
-      }
-
-      openRouteEditor(event.target.value);
+    $("#routeSelector")?.addEventListener("change", (event) => {
+      selectRoute(event.target.value, false);
     });
 
-    $("#routeForm").addEventListener("submit", saveRoute);
-    $("#addStopBtn").addEventListener("click", addStop);
+    $("#toggleEditRouteBtn")?.addEventListener("click", () => {
+      const editor = $("#routeEditor");
+      const open = editor.classList.contains("hidden");
+      setVisible(editor, open);
+      $("#toggleEditRouteBtn").textContent = open ? "Close Editor" : "Edit Route";
+      if (open) activateEditorTab("driverTab");
+    });
 
-    $("#stopsEditor").addEventListener("click", event => {
+    document.querySelectorAll(".editor-tab[data-editor-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => activateEditorTab(btn.dataset.editorTab));
+    });
+
+    $("#driverSelector")?.addEventListener("change", (event) => {
+      selectedDriverId = event.target.value;
+      renderCurrentDriverList();
+    });
+
+    $("#currentDriverList")?.addEventListener("click", (event) => {
+      const btn = event.target.closest("[data-pick-driver]");
+      if (!btn) return;
+      selectedDriverId = btn.dataset.pickDriver;
+      if ($("#driverSelector")) $("#driverSelector").value = selectedDriverId;
+      renderCurrentDriverList();
+    });
+
+    $("#toggleAddDriverBtn")?.addEventListener("click", () => {
+      const box = $("#addDriverFormBox");
+      setVisible(box, box.classList.contains("hidden"));
+    });
+    $("#cancelNewDriverBtn")?.addEventListener("click", () => setVisible($("#addDriverFormBox"), false));
+    $("#saveNewDriverBtn")?.addEventListener("click", createAndAssignDriver);
+
+    $("#assignedBus")?.addEventListener("change", (event) => fillBusFields(event.target.value));
+    $("#routeForm")?.addEventListener("submit", saveRouteChanges);
+    $("#addStopBtn")?.addEventListener("click", addStop);
+
+    $("#stopsEditor")?.addEventListener("click", (event) => {
       const button = event.target.closest("[data-remove-stop]");
       if (!button) return;
-
       removeStop(Number(button.dataset.removeStop));
     });
 
-    $("#routeList").addEventListener("click", event => {
-      const button = event.target.closest("[data-edit-route]");
-      if (!button) return;
+    $("#noticeForm")?.addEventListener("submit", publishNotice);
 
-      if (typeof window.showManagementPage === "function") {
-        window.showManagementPage("routesPage");
+    document.addEventListener("click", (event) => {
+      const toggleBtn = event.target.closest("[data-toggle-mgmt-list]");
+      if (!toggleBtn) return;
+      const kind = toggleBtn.dataset.toggleMgmtList;
+      if (kind === "routes") {
+        showAllOverviewRoutes = !showAllOverviewRoutes;
+        renderRouteList();
+      } else if (kind === "notices") {
+        showAllNotices = !showAllNotices;
+        renderNoticeList();
       }
-      openRouteEditor(button.dataset.editRoute);
-      setTimeout(() => {
-        const editor = $("#routeEditor");
-        if (editor) {
-          window.scrollTo({ top: editor.offsetTop - 20, behavior: "smooth" });
-        }
-      }, 60);
     });
 
-    $("#busSelector").addEventListener("change", event => {
-      if (!event.target.value) {
-        selectedBusId = "";
-        setVisible($("#busForm"), false);
-        return;
+    const releaseOnExit = () => {
+      const creds = getLoginCredentials();
+      if (localStorage.getItem(KEYS.session) && window.WIMBSessionLock) {
+        window.WIMBSessionLock.release("management", creds.username.toLowerCase());
       }
-
-      openBusEditor(event.target.value);
-    });
-
-    $("#busForm").addEventListener("submit", saveBus);
-    $("#noticeForm").addEventListener("submit", publishNotice);
-
-    $("#exportBtn").addEventListener("click", exportBackup);
-
-    $("#importBtn").addEventListener("click", () => {
-      $("#importFile").click();
-    });
-
-    $("#importFile").addEventListener("change", event => {
-      importBackupFile(event.target.files?.[0]);
-      event.target.value = "";
-    });
+    };
+    window.addEventListener("beforeunload", releaseOnExit);
+    window.addEventListener("pagehide", releaseOnExit);
   }
 
-  window.addEventListener("wimb:data-updated", event => {
+  window.addEventListener("wimb:data-updated", (event) => {
     const key = event.detail?.key;
     if (!key || key === KEYS.data) {
       const refreshed = loadSavedData();
@@ -818,6 +792,7 @@
       drivers = refreshed.drivers;
       data = refreshed;
       renderAll();
+      if (selectedRouteId) selectRoute(selectedRouteId, !$("#routeEditor")?.classList.contains("hidden"));
     }
     if (!key || key === KEYS.notices) {
       notices = loadNotices();
@@ -826,12 +801,6 @@
   });
 
   function initialize() {
-    setVisible($("#logoutBtn"), false);
-
-    if (!routes.length) {
-      console.warn("No routes found. Check data.js and its APP_DATA structure.");
-    }
-
     wireEvents();
     restoreSession();
   }
@@ -840,9 +809,9 @@
 
   if (window.WIMBCloud && window.database) {
     window.WIMBCloud.seed("wimb_management_data_v1", {
-      routes: routes,
-      buses: buses,
-      drivers: drivers
+      routes,
+      buses,
+      drivers
     });
     if (notices.length) {
       window.WIMBCloud.seed("wimb_demo_notices_v2", notices);

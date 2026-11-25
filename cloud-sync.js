@@ -9,7 +9,8 @@
   var keyPaths = {
     wimb_management_data_v1: "shared/managementData",
     wimb_demo_notices_v2: "shared/notices",
-    wimb_demo_pickups_v2: "shared/pickups"
+    wimb_demo_pickups_v2: "shared/pickups",
+    wimb_student_accounts_v1: "shared/studentAccounts"
   };
 
   var originalSetItem = Storage.prototype.setItem;

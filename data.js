@@ -1,24 +1,34 @@
 window.APP_CONFIG = window.APP_CONFIG || { googleMapsApiKey: "" };
 window.APP_DATA = {
+  "students": [
+    { "username": "nitin", "password": "123", "name": "Nitin", "routeId": "" },
+    { "username": "sonu", "password": "123", "name": "Sonu", "routeId": "" },
+    { "username": "anand", "password": "123", "name": "Anand", "routeId": "" }
+  ],
+  "management": {
+    "username": "management",
+    "password": "Management123",
+    "name": "Management"
+  },
   "drivers": [
-    { "id": "drv-1", "username": "driver", "password": "driver123", "name": "Rajesh Sharma", "phone": "+91 98260 10001", "assignedBusId": "bus-1", "assignedRouteId": "route-1" },
-    { "id": "drv-2", "username": "driver2", "password": "driver123", "name": "Mukesh Verma", "phone": "+91 98260 10002", "assignedBusId": "bus-2", "assignedRouteId": "route-2" },
-    { "id": "drv-3", "username": "driver3", "password": "driver123", "name": "Suresh Patel", "phone": "+91 98260 10003", "assignedBusId": "bus-3", "assignedRouteId": "route-3" },
-    { "id": "drv-4", "username": "driver4", "password": "driver123", "name": "Dinesh Yadav", "phone": "+91 98260 10004", "assignedBusId": "bus-4", "assignedRouteId": "route-4" },
-    { "id": "drv-5", "username": "driver5", "password": "driver123", "name": "Ramesh Tiwari", "phone": "+91 98260 10005", "assignedBusId": "bus-5", "assignedRouteId": "route-5" },
-    { "id": "drv-6", "username": "driver6", "password": "driver123", "name": "Mahesh Chauhan", "phone": "+91 98260 10006", "assignedBusId": "bus-6", "assignedRouteId": "route-6" },
-    { "id": "drv-7", "username": "driver7", "password": "driver123", "name": "Anil Rathore", "phone": "+91 98260 10007", "assignedBusId": "bus-7", "assignedRouteId": "route-7" },
-    { "id": "drv-8", "username": "driver8", "password": "driver123", "name": "Vijay Sen", "phone": "+91 98260 10008", "assignedBusId": "bus-8", "assignedRouteId": "route-8" },
-    { "id": "drv-9", "username": "driver9", "password": "driver123", "name": "Manoj Dubey", "phone": "+91 98260 10009", "assignedBusId": "bus-9", "assignedRouteId": "route-9" },
-    { "id": "drv-10", "username": "driver10", "password": "driver123", "name": "Prakash Joshi", "phone": "+91 98260 10010", "assignedBusId": "bus-10", "assignedRouteId": "route-10" },
-    { "id": "drv-11", "username": "driver11", "password": "driver123", "name": "Kailash Meena", "phone": "+91 98260 10011", "assignedBusId": "bus-11", "assignedRouteId": "route-11" },
-    { "id": "drv-12", "username": "driver12", "password": "driver123", "name": "Harish Thakur", "phone": "+91 98260 10012", "assignedBusId": "bus-12", "assignedRouteId": "route-12" },
-    { "id": "drv-13", "username": "driver13", "password": "driver123", "name": "Deepak Sahu", "phone": "+91 98260 10013", "assignedBusId": "bus-13", "assignedRouteId": "route-13" },
-    { "id": "drv-14", "username": "driver14", "password": "driver123", "name": "Ashok Malviya", "phone": "+91 98260 10014", "assignedBusId": "bus-14", "assignedRouteId": "route-14" },
-    { "id": "drv-15", "username": "driver15", "password": "driver123", "name": "Kamlesh Rajput", "phone": "+91 98260 10015", "assignedBusId": "bus-15", "assignedRouteId": "" },
-    { "id": "drv-16", "username": "driver16", "password": "driver123", "name": "SantoshLodhi", "phone": "+91 98260 10016", "assignedBusId": "bus-16", "assignedRouteId": "" },
-    { "id": "drv-17", "username": "driver17", "password": "driver123", "name": "Naresh Kushwaha", "phone": "+91 98260 10017", "assignedBusId": "bus-17", "assignedRouteId": "" },
-    { "id": "drv-18", "username": "driver18", "password": "driver123", "name": "Gopal Ahirwar", "phone": "+91 98260 10018", "assignedBusId": "bus-18", "assignedRouteId": "" }
+    { "id": "drv-1", "username": "vidisha", "password": "vidisha 123", "name": "Rajesh Sharma", "phone": "+91 98260 10001", "assignedBusId": "bus-1", "assignedRouteId": "route-1" },
+    { "id": "drv-2", "username": "sehore", "password": "sehore 123", "name": "Mukesh Verma", "phone": "+91 98260 10002", "assignedBusId": "bus-2", "assignedRouteId": "route-2" },
+    { "id": "drv-3", "username": "obedullahganj", "password": "obedullahganj 123", "name": "Suresh Patel", "phone": "+91 98260 10003", "assignedBusId": "bus-3", "assignedRouteId": "route-3" },
+    { "id": "drv-4", "username": "capitalpetrolpump", "password": "capitalpetrolpump 123", "name": "Dinesh Yadav", "phone": "+91 98260 10004", "assignedBusId": "bus-4", "assignedRouteId": "route-4" },
+    { "id": "drv-5", "username": "nayapura", "password": "nayapura 123", "name": "Ramesh Tiwari", "phone": "+91 98260 10005", "assignedBusId": "bus-5", "assignedRouteId": "route-5" },
+    { "id": "drv-6", "username": "manit", "password": "manit 123", "name": "Mahesh Chauhan", "phone": "+91 98260 10006", "assignedBusId": "bus-6", "assignedRouteId": "route-6" },
+    { "id": "drv-7", "username": "danapani", "password": "danapani 123", "name": "Anil Rathore", "phone": "+91 98260 10007", "assignedBusId": "bus-7", "assignedRouteId": "route-7" },
+    { "id": "drv-8", "username": "coachfactory", "password": "coachfactory 123", "name": "Vijay Sen", "phone": "+91 98260 10008", "assignedBusId": "bus-8", "assignedRouteId": "route-8" },
+    { "id": "drv-9", "username": "gautamnagar", "password": "gautamnagar 123", "name": "Manoj Dubey", "phone": "+91 98260 10009", "assignedBusId": "bus-9", "assignedRouteId": "route-9" },
+    { "id": "drv-10", "username": "baghsewaniyathana", "password": "baghsewaniyathana 123", "name": "Prakash Joshi", "phone": "+91 98260 10010", "assignedBusId": "bus-10", "assignedRouteId": "route-10" },
+    { "id": "drv-11", "username": "khajuri", "password": "khajuri 123", "name": "Kailash Meena", "phone": "+91 98260 10011", "assignedBusId": "bus-11", "assignedRouteId": "route-11" },
+    { "id": "drv-12", "username": "lnctcollege", "password": "lnctcollege 123", "name": "Harish Thakur", "phone": "+91 98260 10012", "assignedBusId": "bus-12", "assignedRouteId": "route-12" },
+    { "id": "drv-13", "username": "sanskriti", "password": "sanskriti 123", "name": "Deepak Sahu", "phone": "+91 98260 10013", "assignedBusId": "bus-13", "assignedRouteId": "route-13" },
+    { "id": "drv-14", "username": "akritiecocity", "password": "akritiecocity 123", "name": "Ashok Malviya", "phone": "+91 98260 10014", "assignedBusId": "bus-14", "assignedRouteId": "route-14" },
+    { "id": "drv-15", "username": "1250", "password": "1250 123", "name": "Kamlesh Rajput", "phone": "+91 98260 10015", "assignedBusId": "bus-15", "assignedRouteId": "route-15" },
+    { "id": "drv-16", "username": "kohefiza", "password": "kohefiza 123", "name": "Santosh Lodhi", "phone": "+91 98260 10016", "assignedBusId": "bus-16", "assignedRouteId": "route-16" },
+    { "id": "drv-17", "username": "bhel1no", "password": "bhel1no 123", "name": "Naresh Kushwaha", "phone": "+91 98260 10017", "assignedBusId": "bus-17", "assignedRouteId": "route-17" },
+    { "id": "drv-18", "username": "berasiabusstand", "password": "berasiabusstand 123", "name": "Gopal Ahirwar", "phone": "+91 98260 10018", "assignedBusId": "bus-18", "assignedRouteId": "route-18" }
   ],
   "buses": [
     {
@@ -280,15 +290,15 @@ window.APP_DATA = {
       "capacity": 52,
       "model": "Tata Starbus Ultra BS6",
       "assignedDriverId": "drv-15",
-      "assignedRouteId": "",
-      "status": "available",
-      "currentLat": 23.315872581694972,
-      "currentLng": 77.42557406525691,
-      "currentSpeed": 0,
-      "heading": 345,
+      "assignedRouteId": "route-15",
+      "status": "on_route",
+      "currentLat": 23.226,
+      "currentLng": 77.419,
+      "currentSpeed": 38,
+      "heading": 15,
       "lastUpdated": "2026-09-19T12:17:24.348Z",
       "delayMinutes": 0,
-      "currentStopIndex": 5,
+      "currentStopIndex": 3,
       "isTrackingActive": false,
       "fuelLevelPercent": 89
     },
@@ -298,15 +308,15 @@ window.APP_DATA = {
       "capacity": 52,
       "model": "Ashok Leyland Sunshine",
       "assignedDriverId": "drv-16",
-      "assignedRouteId": "",
-      "status": "available",
-      "currentLat": 23.316470844430995,
-      "currentLng": 77.42347084443098,
-      "currentSpeed": 0,
+      "assignedRouteId": "route-16",
+      "status": "on_route",
+      "currentLat": 23.268,
+      "currentLng": 77.381,
+      "currentSpeed": 40,
       "heading": 45,
       "lastUpdated": "2026-09-19T12:17:24.348Z",
       "delayMinutes": 0,
-      "currentStopIndex": 8,
+      "currentStopIndex": 3,
       "isTrackingActive": false,
       "fuelLevelPercent": 90
     },
@@ -316,15 +326,15 @@ window.APP_DATA = {
       "capacity": 52,
       "model": "Tata Starbus Ultra BS6",
       "assignedDriverId": "drv-17",
-      "assignedRouteId": "",
-      "status": "available",
-      "currentLat": 23.31235359255765,
-      "currentLng": 77.41935359255763,
-      "currentSpeed": 0,
-      "heading": 45,
+      "assignedRouteId": "route-17",
+      "status": "on_route",
+      "currentLat": 23.249,
+      "currentLng": 77.457,
+      "currentSpeed": 42,
+      "heading": 330,
       "lastUpdated": "2026-09-19T12:17:24.348Z",
       "delayMinutes": 0,
-      "currentStopIndex": 5,
+      "currentStopIndex": 2,
       "isTrackingActive": false,
       "fuelLevelPercent": 91
     },
@@ -334,15 +344,15 @@ window.APP_DATA = {
       "capacity": 52,
       "model": "Ashok Leyland Sunshine",
       "assignedDriverId": "drv-18",
-      "assignedRouteId": "",
-      "status": "available",
-      "currentLat": 23.331494628499836,
-      "currentLng": 77.41299917361536,
-      "currentSpeed": 0,
-      "heading": 189,
+      "assignedRouteId": "route-18",
+      "status": "on_route",
+      "currentLat": 23.385,
+      "currentLng": 77.421,
+      "currentSpeed": 46,
+      "heading": 180,
       "lastUpdated": "2026-09-19T12:17:24.348Z",
       "delayMinutes": 0,
-      "currentStopIndex": 7,
+      "currentStopIndex": 2,
       "isTrackingActive": false,
       "fuelLevelPercent": 92
     }
@@ -659,6 +669,128 @@ window.APP_DATA = {
       "scheduledArrivalTime": "08:25 AM",
       "totalDistanceKm": 43,
       "assignedBusId": "bus-14"
+    },
+    {
+      "id": "route-15",
+      "routeCode": "Route 15",
+      "routeName": "1250 ⇄ College Campus",
+      "startPoint": "1250",
+      "destination": "College Campus",
+      "stops": [
+        { "id": "stp-15-1", "name": "1250", "landmark": "JP Hospital Square (1250)", "lat": 23.226, "lng": 77.419, "scheduledTime": "07:45 AM", "sequenceOrder": 1 },
+        { "id": "stp-15-2", "name": "Link Road No. 2", "landmark": "Red Cross Hospital Turn", "lat": 23.231, "lng": 77.417, "scheduledTime": "07:49 AM", "sequenceOrder": 2 },
+        { "id": "stp-15-3", "name": "Roshanpura Square", "landmark": "Roshanpura Circle", "lat": 23.237, "lng": 77.402, "scheduledTime": "07:54 AM", "sequenceOrder": 3 },
+        { "id": "stp-15-4", "name": "Lalghati VIP Road", "landmark": "VIP Road Exit", "lat": 23.281, "lng": 77.381, "scheduledTime": "08:06 AM", "sequenceOrder": 4 },
+        { "id": "stp-15-5", "name": "College", "landmark": "College Main Campus Gate", "lat": 23.318, "lng": 77.425, "scheduledTime": "08:25 AM", "sequenceOrder": 5 }
+      ],
+      "scheduledStartTime": "07:45 AM",
+      "scheduledArrivalTime": "08:25 AM",
+      "totalDistanceKm": 19.5,
+      "assignedBusId": "bus-15"
+    },
+    {
+      "id": "route-16",
+      "routeCode": "Route 16",
+      "routeName": "Koh-E-Fiza ⇄ College Campus",
+      "startPoint": "Koh-E-Fiza",
+      "destination": "College Campus",
+      "stops": [
+        { "id": "stp-16-1", "name": "Koh-E-Fiza", "landmark": "Koh-E-Fiza Main Chouraha", "lat": 23.268, "lng": 77.381, "scheduledTime": "07:50 AM", "sequenceOrder": 1 },
+        { "id": "stp-16-2", "name": "VIP Guest House", "landmark": "Guest House Square", "lat": 23.274, "lng": 77.383, "scheduledTime": "07:54 AM", "sequenceOrder": 2 },
+        { "id": "stp-16-3", "name": "Lalghati", "landmark": "Lalghati Square", "lat": 23.284, "lng": 77.375, "scheduledTime": "07:59 AM", "sequenceOrder": 3 },
+        { "id": "stp-16-4", "name": "Karond", "landmark": "Karond Chouraha", "lat": 23.301, "lng": 77.408, "scheduledTime": "08:13 AM", "sequenceOrder": 4 },
+        { "id": "stp-16-5", "name": "College", "landmark": "College Main Campus Gate", "lat": 23.318, "lng": 77.425, "scheduledTime": "08:25 AM", "sequenceOrder": 5 }
+      ],
+      "scheduledStartTime": "07:50 AM",
+      "scheduledArrivalTime": "08:25 AM",
+      "totalDistanceKm": 15.2,
+      "assignedBusId": "bus-16"
+    },
+    {
+      "id": "route-17",
+      "routeCode": "Route 17",
+      "routeName": "Bhel 1 No. ⇄ College Campus",
+      "startPoint": "Bhel 1 No.",
+      "destination": "College Campus",
+      "stops": [
+        { "id": "stp-17-1", "name": "Bhel 1 No.", "landmark": "BHEL Gate No. 1", "lat": 23.249, "lng": 77.457, "scheduledTime": "07:45 AM", "sequenceOrder": 1 },
+        { "id": "stp-17-2", "name": "Govindpura", "landmark": "Govindpura Square", "lat": 23.255, "lng": 77.452, "scheduledTime": "07:50 AM", "sequenceOrder": 2 },
+        { "id": "stp-17-3", "name": "Indrapuri Sector C", "landmark": "Indrapuri Gate", "lat": 23.262, "lng": 77.461, "scheduledTime": "07:56 AM", "sequenceOrder": 3 },
+        { "id": "stp-17-4", "name": "Bhanpur", "landmark": "Bhanpur Bypass", "lat": 23.310, "lng": 77.442, "scheduledTime": "08:14 AM", "sequenceOrder": 4 },
+        { "id": "stp-17-5", "name": "College", "landmark": "College Main Campus Gate", "lat": 23.318, "lng": 77.425, "scheduledTime": "08:25 AM", "sequenceOrder": 5 }
+      ],
+      "scheduledStartTime": "07:45 AM",
+      "scheduledArrivalTime": "08:25 AM",
+      "totalDistanceKm": 16.8,
+      "assignedBusId": "bus-17"
+    },
+    {
+      "id": "route-18",
+      "routeCode": "Route 18",
+      "routeName": "Berasia Bus Stand ⇄ College Campus",
+      "startPoint": "Berasia Bus Stand",
+      "destination": "College Campus",
+      "stops": [
+        { "id": "stp-18-1", "name": "Berasia Bus Stand", "landmark": "Berasia Main Bus Terminus", "lat": 23.635, "lng": 77.434, "scheduledTime": "06:45 AM", "sequenceOrder": 1 },
+        { "id": "stp-18-2", "name": "Gunga", "landmark": "Gunga Chouraha", "lat": 23.515, "lng": 77.424, "scheduledTime": "07:15 AM", "sequenceOrder": 2 },
+        { "id": "stp-18-3", "name": "Intkhedi", "landmark": "Intkhedi Road Stop", "lat": 23.412, "lng": 77.419, "scheduledTime": "07:45 AM", "sequenceOrder": 3 },
+        { "id": "stp-18-4", "name": "Lambakheda", "landmark": "Lambakheda Chouraha", "lat": 23.346, "lng": 77.418, "scheduledTime": "08:05 AM", "sequenceOrder": 4 },
+        { "id": "stp-18-5", "name": "College", "landmark": "College Main Campus Gate", "lat": 23.318, "lng": 77.425, "scheduledTime": "08:25 AM", "sequenceOrder": 5 }
+      ],
+      "scheduledStartTime": "06:45 AM",
+      "scheduledArrivalTime": "08:25 AM",
+      "totalDistanceKm": 42.0,
+      "assignedBusId": "bus-18"
     }
   ]
 };
+
+window.WIMBMergeDefaults = function (saved) {
+  var defaults = window.APP_DATA || {};
+  if (!saved || !Array.isArray(saved.routes) || !Array.isArray(saved.buses)) {
+    return JSON.parse(JSON.stringify(defaults));
+  }
+  var copy = JSON.parse(JSON.stringify(saved));
+  var defaultRoutes = Array.isArray(defaults.routes) ? defaults.routes : [];
+  var defaultBuses = Array.isArray(defaults.buses) ? defaults.buses : [];
+  var defaultDrivers = Array.isArray(defaults.drivers) ? defaults.drivers : [];
+
+  defaultRoutes.forEach(function (defRoute) {
+    if (!copy.routes.some(function (r) { return String(r.id) === String(defRoute.id); })) {
+      copy.routes.push(JSON.parse(JSON.stringify(defRoute)));
+    }
+  });
+
+  copy.buses.forEach(function (bus) {
+    var defBus = defaultBuses.find(function (b) { return String(b.id) === String(bus.id); });
+    if (defBus && !bus.assignedRouteId && defBus.assignedRouteId) {
+      bus.assignedRouteId = defBus.assignedRouteId;
+      bus.status = defBus.status || "on_route";
+    }
+  });
+  defaultBuses.forEach(function (defBus) {
+    if (!copy.buses.some(function (b) { return String(b.id) === String(defBus.id); })) {
+      copy.buses.push(JSON.parse(JSON.stringify(defBus)));
+    }
+  });
+
+  copy.drivers = Array.isArray(copy.drivers) ? copy.drivers : [];
+  defaultDrivers.forEach(function (defDrv) {
+    var existing = copy.drivers.find(function (d) { return String(d.id) === String(defDrv.id); });
+    if (!existing) {
+      copy.drivers.push(JSON.parse(JSON.stringify(defDrv)));
+    } else {
+      existing.username = defDrv.username;
+      existing.password = defDrv.password;
+      if (!existing.assignedRouteId && defDrv.assignedRouteId) {
+        existing.assignedRouteId = defDrv.assignedRouteId;
+      }
+      if (!existing.assignedBusId && defDrv.assignedBusId) {
+        existing.assignedBusId = defDrv.assignedBusId;
+      }
+    }
+  });
+
+  return copy;
+};
+

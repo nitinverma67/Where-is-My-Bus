@@ -6,16 +6,8 @@
   const DB_KEYS = {
     pickups: "wimb_demo_pickups_v2",
     notices: "wimb_demo_notices_v2",
-    session: "wimb_demo_session_v2",
+    session: "wimb_driver_session_v2",
     management: "wimb_management_data_v1"
-  };
-
-  const DEMO_DRIVER = {
-    username: "driver",
-    password: "driver123",
-    name: "Rajesh Sharma",
-    role: "driver",
-    driverId: "drv-1"
   };
 
   let appData = {};
@@ -27,9 +19,15 @@
   let driverRoute = null;
   let driverMap = null;
 
+  // Collapsible card states (1 latest by default)
+  let showAllPickups = false;
+  let showAllSentAlerts = false;
+  let showAllIncomingAlerts = false;
+
   // Live GPS tracking state
   let isTracking = false;
   let watchId = null;
+  let usingLowAccuracyFallback = false;
   let activeTrackingBusId = "";
   let disconnectRegistered = false;
   let lastPositionPayload = null;
@@ -72,8 +70,9 @@
 
   function loadAppData() {
     const managementData = readStorage(DB_KEYS.management, null);
-
-    if (
+    if (typeof window.WIMBMergeDefaults === "function") {
+      appData = window.WIMBMergeDefaults(managementData);
+    } else if (
       managementData &&
       Array.isArray(managementData.routes) &&
       Array.isArray(managementData.buses)
@@ -101,13 +100,12 @@
   }
 
   function routeById(id) {
-    return routes.find(route => String(route.id) === String(id));
+    return routes.find((route) => String(route.id) === String(id)) || null;
   }
 
   function getBusForRoute(route) {
     if (!route) return null;
-
-    return buses.find(bus =>
+    return buses.find((bus) =>
       String(bus.assignedRouteId) === String(route.id) ||
       String(bus.id) === String(route.assignedBusId)
     ) || null;
@@ -116,10 +114,7 @@
   function getDriverForRoute(route) {
     const bus = getBusForRoute(route);
     if (!bus) return null;
-
-    return drivers.find(driver =>
-      String(driver.id) === String(bus.assignedDriverId)
-    ) || null;
+    return drivers.find((driver) => String(driver.id) === String(bus.assignedDriverId)) || null;
   }
 
   function findAssignedRoute() {
@@ -130,62 +125,35 @@
       if (savedRoute) return savedRoute;
     }
 
-    const loggedInName = String(currentUser.name || "").trim().toLowerCase();
     const loggedInUsername = String(currentUser.username || "").trim().toLowerCase();
-    const driverRecord = drivers.find(driver =>
+    const driverRecord = drivers.find((driver) =>
       String(driver.username || "").trim().toLowerCase() === loggedInUsername ||
-      String(driver.id || "") === String(currentUser.driverId || "") ||
-      String(driver.name || driver.driverName || "").trim().toLowerCase() === loggedInName
+      String(driver.id || "") === String(currentUser.driverId || "")
     );
 
-    const driverIds = [
-      currentUser.driverId,
-      driverRecord?.id,
-      currentUser.username,
-      currentUser.name,
-      driverRecord?.name,
-      driverRecord?.driverName
-    ].filter(Boolean).map(String);
-
-    let assignedBus = buses.find(bus =>
-      driverIds.includes(String(bus.assignedDriverId || "")) ||
-      String(bus.driverName || "").trim().toLowerCase() === loggedInName ||
-      (driverRecord && String(bus.assignedDriverId || "") === String(driverRecord.id || ""))
-    );
-
-    if (!assignedBus && buses.length === 1 &&
-        !buses[0].assignedDriverId && !buses[0].driverName) {
-      assignedBus = buses[0];
+    if (driverRecord?.assignedRouteId) {
+      const drRoute = routeById(driverRecord.assignedRouteId);
+      if (drRoute) return drRoute;
     }
+
+    const driverIds = [currentUser.driverId, driverRecord?.id, currentUser.username].filter(Boolean).map(String);
+    const assignedBus = buses.find((bus) =>
+      driverIds.includes(String(bus.assignedDriverId || ""))
+    );
 
     if (assignedBus) {
       driverBus = assignedBus;
-
-      const assignedRoute = routeById(assignedBus.assignedRouteId);
-      if (assignedRoute) return assignedRoute;
-
-      const routeUsingBus = routes.find(route =>
-        String(route.assignedBusId) === String(assignedBus.id)
-      );
-
-      if (routeUsingBus) return routeUsingBus;
+      return routeById(assignedBus.assignedRouteId) ||
+        routes.find((route) => String(route.assignedBusId) === String(assignedBus.id)) ||
+        null;
     }
-
-    const directRoute = routes.find(route =>
-      driverIds.includes(String(route.assignedDriverId || ""))
-    );
-
-    if (directRoute) return directRoute;
 
     return null;
   }
 
   function getRouteStops(route) {
     if (!route || !Array.isArray(route.stops)) return [];
-
-    return [...route.stops].sort((a, b) =>
-      Number(a.sequenceOrder || 0) - Number(b.sequenceOrder || 0)
-    );
+    return [...route.stops].sort((a, b) => Number(a.sequenceOrder || 0) - Number(b.sequenceOrder || 0));
   }
 
   function getRouteId() {
@@ -198,58 +166,37 @@
 
   function getMyPickups() {
     if (!driverRoute) return [];
-
-    return getPickups().filter(pickup =>
-      getPickupRouteId(pickup) === getRouteId()
-    );
+    return getPickups().filter((pickup) => getPickupRouteId(pickup) === getRouteId());
   }
 
   function getMyDriverNotices() {
     if (!driverRoute || !currentUser) return [];
-
-    return getNotices().filter(notice => {
+    return getNotices().filter((notice) => {
       const sameRoute = String(notice.routeId ?? "") === getRouteId();
-
-      const sender = String(notice.driverName || notice.sender || "").toLowerCase();
-      const isMine =
-        notice.source === "driver" ||
-        sender === currentUser.name.toLowerCase();
-
-      return sameRoute && isMine;
-    }).sort((a, b) =>
-      new Date(b.date || b.createdAt || 0) -
-      new Date(a.date || a.createdAt || 0)
-    );
+      const isDriverNotice = notice.source === "driver" || Boolean(notice.driverName);
+      return sameRoute && isDriverNotice;
+    }).sort((a, b) => new Date(b.date || b.createdAt || 0) - new Date(a.date || a.createdAt || 0));
   }
 
-  function getManagementNotices() {
+  function getIncomingAlerts() {
     if (!driverRoute) return [];
+    return getNotices().filter((notice) => {
+      const noticeRoute = String(notice.routeId ?? "all");
+      const isForMyRoute = noticeRoute === "all" || noticeRoute === "" || noticeRoute === getRouteId();
+      if (!isForMyRoute) return false;
 
-    return getNotices().filter(notice => {
+      if (notice.source === "student" && noticeRoute === getRouteId()) {
+        return true;
+      }
+
       const audience = String(notice.audience || "both").toLowerCase();
-
       const isManagement =
         notice.source === "management" ||
         notice.source === "admin" ||
-        (!notice.driverName &&
-          (!notice.sender || /management|admin/i.test(notice.sender)));
-
-      const isForDriver =
-        audience === "both" ||
-        audience === "driver" ||
-        audience === "drivers";
-
-      const noticeRoute = String(notice.routeId ?? "all");
-      const isForMyRoute =
-        noticeRoute === "all" ||
-        noticeRoute === "" ||
-        noticeRoute === getRouteId();
-
-      return isManagement && isForDriver && isForMyRoute;
-    }).sort((a, b) =>
-      new Date(b.date || b.createdAt || 0) -
-      new Date(a.date || a.createdAt || 0)
-    );
+        (!notice.driverName && notice.source !== "student" && (!notice.sender || /management|admin/i.test(notice.sender)));
+      const isForDriver = audience === "both" || audience === "driver" || audience === "drivers";
+      return isManagement && isForDriver;
+    }).sort((a, b) => new Date(b.date || b.createdAt || 0) - new Date(a.date || a.createdAt || 0));
   }
 
   function showLogin() {
@@ -262,81 +209,42 @@
     $("appScreen").style.display = "block";
   }
 
-  function setStatus(message, type = "") {
-    const element = $("routeStatus");
-    element.textContent = message;
-    element.className = "status-message";
-    if (type) element.classList.add(type);
-  }
-
-  function updateUserDetails() {
-    const name = currentUser?.name || "Driver";
-    const initial = name.charAt(0).toUpperCase();
-
-    $("userName").textContent = name;
-    $("welcomeName").textContent = name;
-    $("sidebarName").textContent = name;
-
-    $("sidebarAvatar").textContent = initial;
-    $("topbarAvatar").textContent = initial;
-    $("userRole").textContent = "Bus Driver";
-  }
-
   function updateRouteDetails() {
     if (!driverRoute) {
+      $("headerRouteName").textContent = "Unassigned Route";
+      if ($("manageRouteLabel")) $("manageRouteLabel").textContent = currentUser?.username || "driver";
+      if ($("liveBusBadge")) $("liveBusBadge").textContent = "--";
       $("busNumber").textContent = "--";
       $("busModel").textContent = "No bus assigned";
       $("routeName").textContent = "Not assigned";
       $("routeCode").textContent = "No route available";
       $("departureTime").textContent = "--";
       $("arrivalTime").textContent = "Arrival: --";
-      $("driverRouteTitle").textContent = "No route assigned to your account.";
-
+      $("driverRouteTitle").textContent = "No route assigned to this account.";
       $("driverRouteInfo").innerHTML = `
-        <div class="route-info-item">
-          <span>Starting Point</span><strong>--</strong>
-        </div>
-        <div class="route-info-item">
-          <span>Destination</span><strong>--</strong>
-        </div>
-        <div class="route-info-item">
-          <span>Total Distance</span><strong>--</strong>
-        </div>
-        <div class="route-info-item">
-          <span>Driver Contact</span><strong>--</strong>
-        </div>
+        <div class="route-info-item"><span>Starting Point</span><strong>--</strong></div>
+        <div class="route-info-item"><span>Destination</span><strong>--</strong></div>
+        <div class="route-info-item"><span>Total Distance</span><strong>--</strong></div>
+        <div class="route-info-item"><span>Driver &amp; Contact</span><strong>--</strong></div>
       `;
-
-      setStatus(
-        "No route is assigned to this driver. Ask management to assign a bus and route.",
-        "error"
-      );
-
       return;
     }
 
     driverBus = driverBus || getBusForRoute(driverRoute);
-
     const busNumber = driverBus?.busNumber || "--";
+    const normalizedBus = normalizeBusId(driverBus?.busNumber || driverBus?.id || "");
     const busModel = driverBus?.model || "--";
-    const routeName =
-      driverRoute.routeName ||
-      `${driverRoute.startPoint || ""} - ${driverRoute.destination || ""}`;
-
-    const startTime =
-      driverRoute.scheduledStartTime ||
-      driverRoute.departureTime || "--";
-
-    const endTime =
-      driverRoute.scheduledArrivalTime ||
-      driverRoute.arrivalTime || "--";
+    const routeName = driverRoute.routeName || `${driverRoute.startPoint || ""} ⇄ ${driverRoute.destination || ""}`;
+    const startTime = driverRoute.scheduledStartTime || driverRoute.departureTime || "--";
+    const endTime = driverRoute.scheduledArrivalTime || driverRoute.arrivalTime || "--";
 
     const driverRecord = getDriverForRoute(driverRoute);
-    const phone =
-      driverBus?.driverPhone ||
-      driverBus?.phone ||
-      driverRecord?.phone ||
-      "--";
+    const driverDisplay = driverRecord?.name || driverBus?.driverName || currentUser?.name || "Driver";
+    const phone = driverBus?.driverPhone || driverRecord?.phone || "--";
+
+    $("headerRouteName").textContent = routeName;
+    if ($("manageRouteLabel")) $("manageRouteLabel").textContent = routeName;
+    if ($("liveBusBadge")) $("liveBusBadge").textContent = normalizedBus || "--";
 
     $("busNumber").textContent = busNumber;
     $("busModel").textContent = busModel;
@@ -344,8 +252,7 @@
     $("routeCode").textContent = driverRoute.routeCode || "Assigned route";
     $("departureTime").textContent = startTime;
     $("arrivalTime").textContent = `Arrival: ${endTime}`;
-
-    $("driverRouteTitle").textContent = routeName;
+    $("driverRouteTitle").textContent = `${driverRoute.routeCode || "Route"} · ${routeName}`;
 
     $("driverRouteInfo").innerHTML = `
       <div class="route-info-item">
@@ -361,117 +268,130 @@
         <strong>${escapeHTML(driverRoute.totalDistanceKm || "--")} km</strong>
       </div>
       <div class="route-info-item">
-        <span>Driver Contact</span>
-        <strong>${escapeHTML(phone)}</strong>
+        <span>Driver &amp; Contact</span>
+        <strong>${escapeHTML(driverDisplay)} (${escapeHTML(phone)})</strong>
       </div>
     `;
-
-    // Pre-fill Bus ID input if empty and not currently tracking
-    const busIdInput = $("liveBusIdInput");
-    if (busIdInput && !isTracking && !busIdInput.value.trim()) {
-      busIdInput.value = normalizeBusId(driverBus?.busNumber || driverBus?.id || "");
-    }
-
-    setStatus("Your assigned route is loaded.", "success");
   }
 
   function formatDate(dateValue) {
-    if (!dateValue) return "Date not available";
+    if (!dateValue) return "";
     const date = new Date(dateValue);
     if (Number.isNaN(date.getTime())) return String(dateValue);
     return date.toLocaleString();
   }
 
   function getPickupName(pickup) {
-    return pickup.pickupName ||
-      pickup.location ||
-      pickup.stopName ||
-      pickup.label ||
-      pickup.landmark ||
-      pickup.address ||
-      "Pickup location";
+    return pickup.pickupName || pickup.location || pickup.stopName || pickup.label || "Pickup point";
   }
 
   function getPickupStudent(pickup) {
-    return pickup.studentName ||
-      pickup.name ||
-      pickup.student ||
-      "Student";
+    return pickup.studentName || pickup.name || pickup.studentUsername || "Student";
   }
 
   function renderPickups() {
-    const pickups = getMyPickups();
-
+    const pickups = getMyPickups().slice().reverse();
     $("pickupCount").textContent = pickups.length;
-    $("pickupCountLabel").textContent =
-      `${pickups.length} Pickup${pickups.length === 1 ? "" : "s"}`;
+    $("pickupCountLabel").textContent = `${pickups.length} Pickup${pickups.length === 1 ? "" : "s"}`;
 
     const container = $("driverPickups");
-
     if (!pickups.length) {
-      container.innerHTML = `
-        <div class="empty-state">
-          No student pickup points are available for your route.
-        </div>
-      `;
+      container.innerHTML = '<div class="empty-state">No student pickup points requested for this route yet.</div>';
       return;
     }
 
-    container.innerHTML = pickups.map((pickup, index) => `
-      <article class="pickup-item">
-        <div class="pickup-number">${index + 1}</div>
-        <div class="pickup-details">
-          <strong>${escapeHTML(getPickupName(pickup))}</strong>
-          <p>Student: ${escapeHTML(getPickupStudent(pickup))}</p>
-          <p>${escapeHTML(pickup.landmark || pickup.phone || pickup.studentPhone || "Contact not available")}</p>
-        </div>
-      </article>
-    `).join("");
+    const visible = showAllPickups ? pickups : pickups.slice(0, 1);
+    const toggleBtn = pickups.length > 1
+      ? `<button type="button" class="secondary-btn show-all-toggle-btn" data-toggle-driver-list="pickups">${
+          showAllPickups ? "Show Latest Only" : `Show All Pickups (${pickups.length})`
+        }</button>`
+      : "";
+
+    container.innerHTML = `
+      <div class="list-items-wrap${showAllPickups ? " is-expanded" : ""}">
+        ${visible.map((pickup, index) => `
+          <article class="pickup-item">
+            <div class="pickup-number">${index + 1}</div>
+            <div class="pickup-details">
+              <strong>${escapeHTML(getPickupName(pickup))}</strong>
+              <p>Student: ${escapeHTML(getPickupStudent(pickup))}</p>
+              <p>${Number(pickup.lat || 0).toFixed(5)}, ${Number(pickup.lng || 0).toFixed(5)}</p>
+            </div>
+          </article>
+        `).join("")}
+      </div>
+      ${toggleBtn}
+    `;
   }
 
   function renderNotices() {
     const notices = getMyDriverNotices();
     const container = $("driverNotices");
-
     if (!notices.length) {
-      container.innerHTML = `
-        <div class="empty-state">You have not sent any notices yet.</div>
-      `;
+      container.innerHTML = '<div class="empty-state">No alerts sent yet.</div>';
       return;
     }
 
-    container.innerHTML = notices.map(notice => `
-      <article class="notice-item">
-        <strong>${escapeHTML(notice.title || "Route notice")}</strong>
-        <p>${escapeHTML(notice.body || notice.message || "")}</p>
-        <small>${escapeHTML(formatDate(notice.date || notice.createdAt))}</small>
-      </article>
-    `).join("");
+    const visible = showAllSentAlerts ? notices : notices.slice(0, 1);
+    const toggleBtn = notices.length > 1
+      ? `<button type="button" class="secondary-btn show-all-toggle-btn" data-toggle-driver-list="sent">${
+          showAllSentAlerts ? "Show Latest Only" : `Show All Messages (${notices.length})`
+        }</button>`
+      : "";
+
+    container.innerHTML = `
+      <div class="list-items-wrap${showAllSentAlerts ? " is-expanded" : ""}">
+        ${visible.map((notice) => `
+          <article class="notice-item">
+            <strong>${escapeHTML(notice.title || "Route alert")}</strong>
+            <p>${escapeHTML(notice.body || notice.message || "")}</p>
+            <small>${escapeHTML(formatDate(notice.date || notice.createdAt))}</small>
+          </article>
+        `).join("")}
+      </div>
+      ${toggleBtn}
+    `;
   }
 
   function renderManagementAnnouncements() {
-    const notices = getManagementNotices();
+    const notices = getIncomingAlerts();
     const container = $("driverManagementNotices");
-
     if (!notices.length) {
-      container.innerHTML = `
-        <div class="empty-state">No management announcements available.</div>
-      `;
+      container.innerHTML = '<div class="empty-state">No alerts or student messages right now.</div>';
       return;
     }
 
-    container.innerHTML = notices.map(notice => `
-      <article class="announcement-item">
-        <strong>${escapeHTML(notice.title || "Management Announcement")}</strong>
-        <p>${escapeHTML(notice.body || notice.message || "")}</p>
-        <small>${escapeHTML(formatDate(notice.date || notice.createdAt))}</small>
-      </article>
-    `).join("");
+    const visible = showAllIncomingAlerts ? notices : notices.slice(0, 1);
+    const toggleBtn = notices.length > 1
+      ? `<button type="button" class="secondary-btn show-all-toggle-btn" data-toggle-driver-list="incoming">${
+          showAllIncomingAlerts ? "Show Latest Only" : `Show All Messages (${notices.length})`
+        }</button>`
+      : "";
+
+    container.innerHTML = `
+      <div class="list-items-wrap${showAllIncomingAlerts ? " is-expanded" : ""}">
+        ${visible.map((notice) => {
+          const isStudent = notice.source === "student";
+          const badge = isStudent
+            ? `Student · ${notice.studentName || notice.sender || "Student"}`
+            : "Management Alert";
+
+          return `
+            <article class="announcement-item${isStudent ? " student-msg" : ""}">
+              <span class="alert-source-tag">${escapeHTML(badge)}</span>
+              <strong>${escapeHTML(notice.title || (isStudent ? "Student Message" : "Management Alert"))}</strong>
+              <p>${escapeHTML(notice.body || notice.message || "")}</p>
+              <small>${escapeHTML(formatDate(notice.date || notice.createdAt))}</small>
+            </article>
+          `;
+        }).join("")}
+      </div>
+      ${toggleBtn}
+    `;
   }
 
   function initDriverMap() {
     if (driverMap || !window.WIMBMap) return;
-
     driverMap = window.WIMBMap.create("driverMap", {
       center: { lat: 23.2599, lng: 77.4126 },
       zoom: 11
@@ -490,12 +410,12 @@
 
     const stops = getRouteStops(driverRoute);
     driverMap.setRoute(stops, {
-      color: "#c62828",
+      color: "#ea580c",
       followRoads: true,
       fitBounds: !isTracking
     });
 
-    const pickups = getMyPickups().map(p => ({
+    const pickups = getMyPickups().map((p) => ({
       ...p,
       label: getPickupName(p),
       studentName: getPickupStudent(p)
@@ -524,9 +444,8 @@
       longitude: payload.longitude,
       isLive: isTracking,
       infoHtml:
-        '<div style="font-family:Inter,Arial,sans-serif;font-size:12px;line-height:1.5;">' +
+        '<div style="font-family:Plus Jakarta Sans,Arial,sans-serif;font-size:12px;line-height:1.5;">' +
         "<strong>" + escapeHTML(busLabel) + "</strong><br>" +
-        "Driver: " + escapeHTML(currentUser?.name || "Driver") + "<br>" +
         "Speed: " + escapeHTML(speedKmh) + "<br>" +
         "Accuracy: ±" + Math.round(Number(payload.accuracy || 0)) + " m" +
         "</div>"
@@ -537,14 +456,11 @@
     });
   }
 
-  /* LIVE GPS TRACKING & FIREBASE SYNC */
+  /* LIVE GPS TRACKING (MOBILE / LAPTOP DEVICE GPS FOR ASSIGNED BUS ONLY) */
 
   function setGpsUiState(mode, statusText, extraClass = "") {
     const pill = $("gpsStatePill");
-    const badgePill = $("liveBadgePill");
-    const badgeText = $("liveBadgeText");
     const toggleBtn = $("toggleTrackingBtn");
-    const busIdInput = $("liveBusIdInput");
     const textEl = $("gpsStatusText");
 
     if (pill) {
@@ -558,22 +474,9 @@
             : "Offline";
     }
 
-    if (badgePill && badgeText) {
-      badgePill.classList.toggle("is-live", mode === "live");
-      badgeText.textContent = mode === "live"
-        ? "Broadcasting Live"
-        : mode === "acquiring"
-          ? "Starting GPS..."
-          : "GPS Offline";
-    }
-
     if (toggleBtn) {
       toggleBtn.textContent = isTracking ? "Stop Live Tracking" : "Start Live Tracking";
       toggleBtn.classList.toggle("is-stop", isTracking);
-    }
-
-    if (busIdInput) {
-      busIdInput.disabled = isTracking;
     }
 
     if (textEl && statusText) {
@@ -592,26 +495,19 @@
     }
     if ($("gpsSpeed") && payload) {
       const sp = Number(payload.speed);
-      $("gpsSpeed").textContent = Number.isFinite(sp) && sp >= 0
-        ? Math.round(sp * 3.6) + " km/h"
-        : "0 km/h";
+      $("gpsSpeed").textContent = Number.isFinite(sp) && sp >= 0 ? Math.round(sp * 3.6) + " km/h" : "0 km/h";
     }
     if ($("gpsLastSync")) {
-      if (syncLabelOverride) {
-        $("gpsLastSync").textContent = syncLabelOverride;
-      } else if (!syncedAtMs) {
-        $("gpsLastSync").textContent = "Not started";
-      } else if (typeof window.formatRelativeAge === "function") {
-        $("gpsLastSync").textContent = window.formatRelativeAge(syncedAtMs);
-      } else {
-        $("gpsLastSync").textContent = new Date(syncedAtMs).toLocaleTimeString();
-      }
+      if (syncLabelOverride) $("gpsLastSync").textContent = syncLabelOverride;
+      else if (!syncedAtMs) $("gpsLastSync").textContent = "Not started";
+      else if (typeof window.formatRelativeAge === "function") $("gpsLastSync").textContent = window.formatRelativeAge(syncedAtMs);
+      else $("gpsLastSync").textContent = new Date(syncedAtMs).toLocaleTimeString();
     }
   }
 
   function buildValidatedPayload(busId, coords, activeFlag, useServerTimestamp = false) {
     const payload = {
-      busId: busId,
+      busId,
       latitude: Number(coords.latitude),
       longitude: Number(coords.longitude),
       accuracy: Math.max(0, Number(coords.accuracy ?? 0)),
@@ -620,14 +516,12 @@
         : Date.now(),
       isActive: Boolean(activeFlag)
     };
-
     if (coords.heading != null && Number.isFinite(Number(coords.heading)) && Number(coords.heading) >= 0) {
       payload.heading = Number(coords.heading);
     }
     if (coords.speed != null && Number.isFinite(Number(coords.speed)) && Number(coords.speed) >= 0) {
       payload.speed = Number(coords.speed);
     }
-
     return payload;
   }
 
@@ -647,25 +541,23 @@
     const payload = buildValidatedPayload(activeTrackingBusId, coords, true, false);
     lastPositionPayload = { ...payload };
 
-    // 1. Immediately show live GPS coordinates & bus marker on Driver Map
-    const shouldZoomFirst = !hasFocusedFirstFix;
-    hasFocusedFirstFix = true;
-    updateDriverLiveMarker(payload, shouldZoomFirst);
-
-    // 2. Mirror immediately to local/tab live sync so same-browser Student & Management update right away
     if (window.WIMBLiveSync) {
       window.WIMBLiveSync.writeLocal(activeTrackingBusId, payload);
     }
 
     if (!lastFirebaseSyncAt) {
-      updateTelemetryUi(payload, 0, "Syncing to Firebase...");
-      setGpsUiState(
-        "live",
-        `GPS fix acquired for bus ${activeTrackingBusId}. Syncing live location to Firebase...`,
-        "success"
-      );
+      updateTelemetryUi(payload, 0, window.database ? "Live (syncing...)" : "Live (local sync)");
+      setGpsUiState("live", `Live GPS active for bus ${activeTrackingBusId}. Students and management can track your bus.`, "success");
     } else {
       updateTelemetryUi(payload, lastFirebaseSyncAt);
+    }
+
+    const shouldZoomFirst = !hasFocusedFirstFix;
+    hasFocusedFirstFix = true;
+    try {
+      updateDriverLiveMarker(payload, shouldZoomFirst);
+    } catch (mapErr) {
+      console.warn("[WIMB Driver Map] Marker update skipped:", mapErr?.message || mapErr);
     }
 
     if (!window.database) {
@@ -676,9 +568,7 @@
     if (syncInFlight) return;
     syncInFlight = true;
 
-    const withTimeout = window.WIMBLiveSync && window.WIMBLiveSync.withTimeout
-      ? window.WIMBLiveSync.withTimeout
-      : (p) => p;
+    const withTimeout = window.WIMBLiveSync?.withTimeout || ((p) => p);
 
     try {
       if (typeof window.ensureFirebaseAuth === "function") {
@@ -691,36 +581,16 @@
 
       lastFirebaseSyncAt = Date.now();
       updateTelemetryUi(payload, lastFirebaseSyncAt);
-      setGpsUiState(
-        "live",
-        `Live GPS active for bus ${activeTrackingBusId}. Students and management can see your location in real time.`,
-        "success"
-      );
+      setGpsUiState("live", `Live GPS active for bus ${activeTrackingBusId}. Students and management can track your bus.`, "success");
 
       if (!disconnectRegistered) {
         disconnectRegistered = true;
         const offlinePayload = buildValidatedPayload(activeTrackingBusId, coords, false, true);
-        ref.onDisconnect().set(offlinePayload).catch(() => {
-          disconnectRegistered = false;
-        });
+        ref.onDisconnect().set(offlinePayload).catch(() => { disconnectRegistered = false; });
       }
-    } catch (error) {
-      console.warn("[WIMB driver GPS] Firebase write issue:", error);
-      const errMsg = String(error?.message || "");
-      const authHint = window.firebaseAuthError && /operation-not-allowed|admin-restricted|permission/i.test(window.firebaseAuthError + " " + errMsg)
-        ? "Enable Anonymous Sign-In in Firebase Authentication Console so all devices receive live updates."
-        : (errMsg || "Check network & Firebase rules; retrying automatically.");
-
-      updateTelemetryUi(
-        payload,
-        lastFirebaseSyncAt,
-        lastFirebaseSyncAt ? "" : "Local sync (Firebase retrying)"
-      );
-      setGpsUiState(
-        "live",
-        `GPS active for ${activeTrackingBusId} (same-browser live). Firebase sync pending: ${authHint}`,
-        ""
-      );
+    } catch (err) {
+      console.warn("[WIMB Driver GPS] Firebase sync skipped, using local sync:", err?.message || err);
+      updateTelemetryUi(payload, lastFirebaseSyncAt, lastFirebaseSyncAt ? "" : "Live (local sync)");
     } finally {
       syncInFlight = false;
     }
@@ -731,87 +601,114 @@
     syncCoords(position.coords, true);
   }
 
+  function startWatchPosition(highAccuracy) {
+    if (!navigator.geolocation || !isTracking) return;
+    if (watchId !== null) {
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+    }
+    watchId = navigator.geolocation.watchPosition(
+      publishLiveLocation,
+      handleGeolocationError,
+      highAccuracy
+        ? { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+        : { enableHighAccuracy: false, maximumAge: 10000, timeout: 20000 }
+    );
+  }
+
   function handleGeolocationError(err) {
-    // Ignore transient timeout if we already have a GPS fix
-    if (err && err.code === 3 && lastCoords) {
+    if (!isTracking) return;
+
+    if (err && err.code === 1) {
+      stopLiveTracking(true);
+      setGpsUiState(
+        "error",
+        "Location permission denied. Allow location access in your browser/phone settings and tap Start Live Tracking again.",
+        "error"
+      );
       return;
     }
-    let msg = "Unable to access GPS location.";
-    if (err && err.code === 1) {
-      msg = "Location permission denied. Please allow GPS access in your browser settings.";
-    } else if (err && err.code === 2) {
-      msg = "GPS position unavailable. Make sure location services are enabled on your device.";
-    } else if (err && err.code === 3) {
-      msg = "GPS request timed out. Retrying signal...";
+
+    if (!usingLowAccuracyFallback && err && (err.code === 2 || err.code === 3)) {
+      usingLowAccuracyFallback = true;
+      startWatchPosition(false);
+      if (!lastCoords) {
+        setGpsUiState("acquiring", `Acquiring standard GPS/Wi-Fi location for bus ${activeTrackingBusId}...`);
+      }
+      return;
     }
+
+    if (lastCoords) return;
+
+    let msg = "Unable to access your device GPS location.";
+    if (err && err.code === 2) msg = "GPS position unavailable. Turn on Location/GPS on your device.";
+    else if (err && err.code === 3) msg = "GPS timed out. Retrying automatically...";
     setGpsUiState("error", msg, "error");
   }
 
   function startLiveTracking() {
     if (!navigator.geolocation) {
-      setGpsUiState("error", "Geolocation is not supported by this browser.", "error");
+      setGpsUiState("error", "Geolocation is not supported on this browser.", "error");
       return;
     }
 
-    const inputEl = $("liveBusIdInput");
-    const rawBusId = (inputEl && inputEl.value) || driverBus?.busNumber || driverBus?.id || "";
-    const busId = normalizeBusId(rawBusId);
+    loadAppData();
+    driverRoute = driverRoute || findAssignedRoute();
+    driverBus = driverBus || getBusForRoute(driverRoute);
+    const busId = normalizeBusId(
+      driverBus?.busNumber ||
+      driverBus?.id ||
+      driverRoute?.routeCode ||
+      driverRoute?.id ||
+      currentUser?.username ||
+      ""
+    );
 
     if (!busId) {
-      setGpsUiState("error", "Enter a valid Bus ID (e.g. MP-04-HE-1001) before starting tracking.", "error");
-      inputEl?.focus();
+      setGpsUiState("error", "No bus or route is assigned to your account yet.", "error");
       return;
     }
 
-    if (inputEl) inputEl.value = busId;
+    if ($("liveBusBadge") && $("liveBusBadge").textContent === "--") {
+      $("liveBusBadge").textContent = busId;
+    }
 
     activeTrackingBusId = busId;
     isTracking = true;
+    usingLowAccuracyFallback = false;
     disconnectRegistered = false;
     hasFocusedFirstFix = false;
     lastFirebaseSyncAt = 0;
     lastCoords = null;
     syncInFlight = false;
 
-    setGpsUiState("acquiring", `Acquiring GPS fix for bus ${busId}...`);
+    setGpsUiState("acquiring", `Acquiring device GPS for bus ${busId}...`);
+    window.ensureFirebaseAuth?.();
 
-    if (typeof window.ensureFirebaseAuth === "function") {
-      window.ensureFirebaseAuth();
-    }
-
-    // Immediate quick fix (helpful for laptops using Wi-Fi geolocation)
     navigator.geolocation.getCurrentPosition(
       publishLiveLocation,
       () => {},
-      {
-        enableHighAccuracy: false,
-        maximumAge: 15000,
-        timeout: 8000
-      }
+      { enableHighAccuracy: false, maximumAge: 60000, timeout: 10000 }
     );
 
-    watchId = navigator.geolocation.watchPosition(
-      publishLiveLocation,
-      handleGeolocationError,
-      {
-        enableHighAccuracy: true,
-        maximumAge: 3000,
-        timeout: 15000
-      }
-    );
+    startWatchPosition(true);
 
     if (syncAgeTimer) clearInterval(syncAgeTimer);
     syncAgeTimer = setInterval(() => {
-      if (lastPositionPayload && lastFirebaseSyncAt) {
-        updateTelemetryUi(lastPositionPayload, lastFirebaseSyncAt);
-      }
+      if (lastPositionPayload && lastFirebaseSyncAt) updateTelemetryUi(lastPositionPayload, lastFirebaseSyncAt);
     }, 5000);
 
-    // Keep stationary laptop/driver GPS live (avoids 60s stale timeout & retries transient Firebase errors)
     if (heartbeatTimer) clearInterval(heartbeatTimer);
     heartbeatTimer = setInterval(() => {
-      if (isTracking && lastCoords) {
+      if (!isTracking) return;
+      if (lastCoords) {
         syncCoords(lastCoords, false);
+      } else if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          publishLiveLocation,
+          () => {},
+          { enableHighAccuracy: false, maximumAge: 15000, timeout: 10000 }
+        );
       }
     }, 10000);
   }
@@ -821,72 +718,50 @@
       navigator.geolocation.clearWatch(watchId);
       watchId = null;
     }
-
-    if (syncAgeTimer) {
-      clearInterval(syncAgeTimer);
-      syncAgeTimer = null;
-    }
-
-    if (heartbeatTimer) {
-      clearInterval(heartbeatTimer);
-      heartbeatTimer = null;
-    }
+    if (syncAgeTimer) { clearInterval(syncAgeTimer); syncAgeTimer = null; }
+    if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
 
     const busIdToClose = activeTrackingBusId;
     const prevPayload = lastPositionPayload;
     isTracking = false;
+    usingLowAccuracyFallback = false;
     activeTrackingBusId = "";
     disconnectRegistered = false;
     syncInFlight = false;
 
-    if (driverMap && busIdToClose) {
-      driverMap.setBusMarkers([], {});
-    }
+    if (driverMap && busIdToClose) driverMap.setBusMarkers([], {});
 
     if (busIdToClose && prevPayload) {
       const offlinePayload = buildValidatedPayload(busIdToClose, prevPayload, false, false);
-      if (window.WIMBLiveSync) {
-        window.WIMBLiveSync.writeLocal(busIdToClose, offlinePayload);
-      }
+      window.WIMBLiveSync?.writeLocal(busIdToClose, offlinePayload);
       if (window.database) {
         try {
-          if (typeof window.ensureFirebaseAuth === "function") {
-            await window.ensureFirebaseAuth();
-          }
+          await window.ensureFirebaseAuth?.();
           const ref = window.database.ref("liveLocations/" + busIdToClose);
           await ref.onDisconnect().cancel().catch(() => {});
           await ref.set(offlinePayload);
-        } catch (err) {
-          console.warn("[WIMB driver GPS] Could not mark offline:", err?.message || err);
-        }
+        } catch (_) {}
       }
     }
 
     if (!silent) {
       setGpsUiState(
         "offline",
-        busIdToClose
-          ? `Live tracking stopped for bus ${busIdToClose}.`
-          : 'Press "Start Live Tracking" to share your real-time GPS position.'
+        busIdToClose ? `Live tracking stopped for bus ${busIdToClose}.` : 'Press "Start Live Tracking" to share your mobile or laptop GPS location as the live bus location.'
       );
     }
   }
 
   function toggleLiveTracking() {
-    if (isTracking) {
-      stopLiveTracking(false);
-    } else {
-      startLiveTracking();
-    }
+    if (isTracking) stopLiveTracking(false);
+    else startLiveTracking();
   }
 
   function renderDriver() {
     loadAppData();
-
     driverBus = null;
     driverRoute = findAssignedRoute();
 
-    updateUserDetails();
     updateRouteDetails();
     renderPickups();
     renderNotices();
@@ -896,70 +771,70 @@
 
   function sendNotice(event) {
     event.preventDefault();
-
     if (!driverRoute) {
-      $("noticeFeedback").textContent =
-        "You cannot send a notice because no route is assigned.";
+      $("noticeFeedback").textContent = "No route assigned.";
       $("noticeFeedback").className = "form-feedback error";
       return;
     }
 
     const title = $("noticeTitle").value.trim();
     const body = $("noticeBody").value.trim();
-
     if (!title || !body) return;
 
-    const notices = getNotices();
+    const driverRecord = getDriverForRoute(driverRoute);
+    const senderLabel = driverRecord?.name || currentUser?.name || currentUser?.username || "Driver";
 
-    const newNotice = {
+    const notices = getNotices();
+    notices.push({
       id: "driver_" + Date.now(),
       source: "driver",
       audience: "student",
       routeId: driverRoute.id,
-      sender: currentUser.name,
-      driverName: currentUser.name,
+      sender: senderLabel,
+      driverName: senderLabel,
       title,
       body,
       date: new Date().toISOString(),
-      createdAt: new Date().toISOString()
-    };
-
-    notices.push(newNotice);
+      createdAt: new Date().toLocaleString()
+    });
     writeStorage(DB_KEYS.notices, notices);
 
     $("noticeForm").reset();
-
-    $("noticeFeedback").textContent =
-      "Notice sent successfully to students on your route.";
+    $("noticeFeedback").textContent = "Alert sent to students on this route.";
     $("noticeFeedback").className = "form-feedback success";
 
     renderNotices();
     window.dispatchEvent(new Event("wimb:data-updated"));
   }
 
-  function login(event) {
+  async function login(event) {
     event.preventDefault();
+    loadAppData();
 
-    const username = $("username").value.trim();
-    const password = $("password").value;
+    const username = ($("username")?.value || "").trim().toLowerCase();
+    const password = $("password")?.value || "";
+    const submitBtn = $("loginSubmitBtn");
 
-    const driverRecord = drivers.find(driver =>
-      String(driver.username || "").toLowerCase() === username.toLowerCase() &&
+    const driverRecord = drivers.find((driver) =>
+      String(driver.username || "").trim().toLowerCase() === username &&
       String(driver.password || "") === password
     );
 
-    if (
-      username === DEMO_DRIVER.username &&
-      password === DEMO_DRIVER.password
-    ) {
-      currentUser = {
-        username: DEMO_DRIVER.username,
-        name: DEMO_DRIVER.name,
-        driverId: driverRecord?.id || DEMO_DRIVER.driverId,
-        routeId: driverRecord?.assignedRouteId || "",
-        role: "driver"
-      };
-    } else if (driverRecord) {
+    if (!driverRecord) {
+      $("loginError").textContent = "Invalid route username or password.";
+      return;
+    }
+
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      if (window.WIMBSessionLock) {
+        const lock = await window.WIMBSessionLock.acquire("driver", username);
+        if (!lock.ok) {
+          $("loginError").textContent = lock.reason || "This route account is already logged in elsewhere.";
+          return;
+        }
+      }
+
       currentUser = {
         username: driverRecord.username,
         name: driverRecord.name || driverRecord.driverName || "Driver",
@@ -967,21 +842,26 @@
         routeId: driverRecord.routeId || driverRecord.assignedRouteId,
         role: "driver"
       };
-    } else {
-      $("loginError").textContent = "Invalid username or password.";
-      return;
+
+      writeStorage(DB_KEYS.session, currentUser);
+      $("loginError").textContent = "";
+
+      showApp();
+      activateDriverPage("homeSection");
+      renderDriver();
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
-
-    writeStorage(DB_KEYS.session, currentUser);
-    $("loginError").textContent = "";
-
-    showApp();
-    renderDriver();
   }
 
   async function logout() {
+    const uname = currentUser?.username;
     await stopLiveTracking(true);
     localStorage.removeItem(DB_KEYS.session);
+    if (uname && window.WIMBSessionLock) {
+      window.WIMBSessionLock.release("driver", uname);
+    }
+
     currentUser = null;
     driverRoute = null;
     driverBus = null;
@@ -994,81 +874,75 @@
       driverMap = null;
     }
 
-    if ($("liveBusIdInput")) $("liveBusIdInput").value = "";
-    setGpsUiState("offline", 'Press "Start Live Tracking" to share your real-time GPS position.');
+    if ($("liveBusBadge")) $("liveBusBadge").textContent = "--";
+    setGpsUiState("offline", 'Press "Start Live Tracking" to share your mobile or laptop GPS location as the live bus location.');
     updateTelemetryUi(null, 0);
     if ($("gpsCoords")) $("gpsCoords").textContent = "--";
     if ($("gpsAccuracy")) $("gpsAccuracy").textContent = "--";
     if ($("gpsSpeed")) $("gpsSpeed").textContent = "--";
 
-    $("loginForm").reset();
+    $("loginForm")?.reset();
     showLogin();
   }
 
-  function restoreSession() {
+  async function restoreSession() {
     const session = readStorage(DB_KEYS.session, null);
-
     if (!session || session.role !== "driver") {
       showLogin();
       return;
     }
 
+    const exists = drivers.some((d) =>
+      String(d.username || "").trim().toLowerCase() === String(session.username || "").trim().toLowerCase()
+    );
+    if (!exists) {
+      localStorage.removeItem(DB_KEYS.session);
+      showLogin();
+      return;
+    }
+
+    if (window.WIMBSessionLock) {
+      const lock = await window.WIMBSessionLock.acquire("driver", session.username);
+      if (!lock.ok) {
+        localStorage.removeItem(DB_KEYS.session);
+        showLogin();
+        return;
+      }
+    }
+
     currentUser = session;
     showApp();
+    activateDriverPage("homeSection");
     renderDriver();
   }
 
+  function activateDriverPage(sectionId) {
+    const sections = ["homeSection", "manageSection"].map((id) => $(id)).filter(Boolean);
+    const tabs = [...document.querySelectorAll(".nav-tab[data-section]")];
+    const target = sections.find((s) => s.id === sectionId) || sections[0];
+    if (!target) return;
+
+    sections.forEach((s) => {
+      const active = s === target;
+      s.classList.toggle("page-active", active);
+      s.style.display = active ? "grid" : "none";
+    });
+    tabs.forEach((tab) => {
+      tab.classList.toggle("active", tab.dataset.section === target.id);
+    });
+
+    setTimeout(() => driverMap?.resize(), 180);
+  }
+
   function setupNavigation() {
-    const menuToggle = $("menuToggle");
-    const sidebar = $("sidebar");
-    const backdrop = $("sidebarBackdrop");
-
-    const closeDrawer = () => {
-      sidebar?.classList.remove("open");
-      backdrop?.classList.remove("open");
-    };
-
-    menuToggle?.addEventListener("click", () => {
-      const next = !sidebar.classList.contains("open");
-      sidebar.classList.toggle("open", next);
-      backdrop?.classList.toggle("open", next);
-    });
-
-    backdrop?.addEventListener("click", closeDrawer);
-
-    document.querySelectorAll(".nav-link").forEach(link => {
-      link.addEventListener("click", () => {
-        document.querySelectorAll(".nav-link").forEach(item =>
-          item.classList.remove("active")
-        );
-
-        link.classList.add("active");
-        closeDrawer();
-      });
-    });
-
-    document.addEventListener("click", event => {
-      if (
-        window.innerWidth <= 760 &&
-        sidebar.classList.contains("open") &&
-        !sidebar.contains(event.target) &&
-        !menuToggle.contains(event.target)
-      ) {
-        closeDrawer();
-      }
+    document.querySelectorAll(".nav-tab[data-section]").forEach((tab) => {
+      tab.addEventListener("click", () => activateDriverPage(tab.dataset.section));
     });
   }
 
   function setupLiveUpdates() {
-    window.addEventListener("storage", event => {
-      if (
-        !event.key ||
-        [
-          DB_KEYS.pickups,
-          DB_KEYS.notices,
-          DB_KEYS.management
-        ].includes(event.key)
-      ) {
+    window.addEventListener("storage", (event) => {
+      if (!event.key || [DB_KEYS.pickups, DB_KEYS.notices, DB_KEYS.management].includes(event.key)) {
         if (currentUser) renderDriver();
       }
     });
@@ -1077,20 +951,39 @@
       if (currentUser) renderDriver();
     });
 
-    window.addEventListener("beforeunload", () => {
-      if (isTracking) {
-        stopLiveTracking(true);
+    const releaseOnExit = () => {
+      if (isTracking) stopLiveTracking(true);
+      if (currentUser?.username && window.WIMBSessionLock) {
+        window.WIMBSessionLock.release("driver", currentUser.username);
       }
-    });
+    };
+
+    window.addEventListener("beforeunload", releaseOnExit);
+    window.addEventListener("pagehide", releaseOnExit);
   }
 
   function start() {
     loadAppData();
-
     $("loginForm")?.addEventListener("submit", login);
     $("logoutBtn")?.addEventListener("click", logout);
     $("noticeForm")?.addEventListener("submit", sendNotice);
     $("toggleTrackingBtn")?.addEventListener("click", toggleLiveTracking);
+
+    document.addEventListener("click", (event) => {
+      const toggleBtn = event.target.closest("[data-toggle-driver-list]");
+      if (!toggleBtn) return;
+      const kind = toggleBtn.dataset.toggleDriverList;
+      if (kind === "pickups") {
+        showAllPickups = !showAllPickups;
+        renderPickups();
+      } else if (kind === "incoming") {
+        showAllIncomingAlerts = !showAllIncomingAlerts;
+        renderManagementAnnouncements();
+      } else if (kind === "sent") {
+        showAllSentAlerts = !showAllSentAlerts;
+        renderNotices();
+      }
+    });
 
     setupNavigation();
     setupLiveUpdates();

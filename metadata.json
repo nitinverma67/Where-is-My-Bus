@@ -1,6 +1,0 @@
-{
-  "name": "Where Is My Bus",
-  "description": "Live campus bus tracking, route finder, pickup requests, and fleet management built with JavaScript, Google Maps, and Firebase Realtime Database.",
-  "requestFramePermissions": ["geolocation"],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
