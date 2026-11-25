@@ -886,35 +886,14 @@
   }
 
   async function restoreSession() {
-    const session = readStorage(DB_KEYS.session, null);
-    if (!session || session.role !== "driver") {
-      showLogin();
-      return;
-    }
+  localStorage.removeItem(DB_KEYS.session);
 
-    const exists = drivers.some((d) =>
-      String(d.username || "").trim().toLowerCase() === String(session.username || "").trim().toLowerCase()
-    );
-    if (!exists) {
-      localStorage.removeItem(DB_KEYS.session);
-      showLogin();
-      return;
-    }
+  currentUser = null;
+  driverRoute = null;
+  driverBus = null;
 
-    if (window.WIMBSessionLock) {
-      const lock = await window.WIMBSessionLock.acquire("driver", session.username);
-      if (!lock.ok) {
-        localStorage.removeItem(DB_KEYS.session);
-        showLogin();
-        return;
-      }
-    }
-
-    currentUser = session;
-    showApp();
-    activateDriverPage("homeSection");
-    renderDriver();
-  }
+  showLogin();
+}
 
   function activateDriverPage(sectionId) {
     const sections = ["homeSection", "manageSection"].map((id) => $(id)).filter(Boolean);

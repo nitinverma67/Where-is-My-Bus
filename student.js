@@ -1457,28 +1457,16 @@
   window.addEventListener("beforeunload", releaseCurrentLock);
   window.addEventListener("pagehide", releaseCurrentLock);
 
-  async function init() {
-    refreshAppData();
-    setupNavigation();
+ async function init() {
+  localStorage.removeItem(DB_KEYS.session);
 
-    try {
-      const saved = read(DB_KEYS.session, null);
-      const accounts = getStudentAccounts();
-      if (saved && saved.role === PORTAL_ROLE && accounts[saved.username]) {
-        if (window.WIMBSessionLock) {
-          const lock = await window.WIMBSessionLock.acquire(PORTAL_ROLE, saved.username);
-          if (!lock.ok) {
-            localStorage.removeItem(DB_KEYS.session);
-            return;
-          }
-        }
-        currentUser = { ...accounts[saved.username], ...saved };
-        openApp();
-      }
-    } catch {
-      // Remain on login screen if session is invalid
-    }
-  }
+  currentUser = null;
+  refreshAppData();
+  setupNavigation();
+
+  show($("#appScreen"), false);
+  show($("#loginScreen"), true);
+}
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);

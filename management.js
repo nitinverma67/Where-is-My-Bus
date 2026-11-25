@@ -684,29 +684,12 @@
     $("#loginForm")?.reset();
   }
 
-  async function restoreSession() {
-    const creds = getLoginCredentials();
-    try {
-      const session = JSON.parse(localStorage.getItem(KEYS.session) || "null");
-      if (session && String(session.username || "").toLowerCase() === creds.username.toLowerCase()) {
-        if (window.WIMBSessionLock) {
-          const lock = await window.WIMBSessionLock.acquire("management", creds.username.toLowerCase());
-          if (!lock.ok) {
-            localStorage.removeItem(KEYS.session);
-            setVisible($("#managementApp"), false);
-            setVisible($("#loginScreen"), true);
-            return;
-          }
-        }
-        openManagement();
-      } else {
-        setVisible($("#managementApp"), false);
-        setVisible($("#loginScreen"), true);
-      }
-    } catch {
-      logout();
-    }
-  }
+ async function restoreSession() {
+  localStorage.removeItem(KEYS.session);
+
+  setVisible($("#managementApp"), false);
+  setVisible($("#loginScreen"), true);
+}
 
   function wireEvents() {
     $("#loginForm")?.addEventListener("submit", login);
