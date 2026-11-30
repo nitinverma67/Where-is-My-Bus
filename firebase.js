@@ -63,8 +63,8 @@
         authPromise = null;
         var msg = error && error.message ? error.message : String(error || "Auth unavailable");
         window.firebaseAuthError = msg;
-        console.warn("[WIMB Auth] Anonymous sign-in unavailable:", msg);
-        finish(null);
+        console.warn("[WIMB Auth] Anonymous sign-in fallback:", msg);
+        finish(window.firebaseAuth.currentUser || null);
       });
 
       setTimeout(function () {
@@ -82,7 +82,9 @@
     return String(value || "")
       .trim()
       .toUpperCase()
-      .replace(/\s+/g, "-");
+      .replace(/[^A-Z0-9-]+/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/^-|-$/g, "");
   };
 
   window.formatRelativeAge = function (timestampMs) {
@@ -97,8 +99,45 @@
     return diffHr + "h ago";
   };
 
-  /* Dual-channel live location sync (localStorage + BroadcastChannel alongside Firebase RTDB)
-     so same-browser tabs update instantaneously and never silently stall. */
+  /* Route Distance Calculation Function (Stops / Waypoints / Road Path -> km) */
+  window.calculateRouteDistanceKm = function (pointsOrStops) {
+    if (!Array.isArray(pointsOrStops) || pointsOrStops.length < 2) return 0;
+
+    var toRad = Math.PI / 180;
+    var earthRadiusKm = 6371;
+    var totalKm = 0;
+    var prev = null;
+
+    for (var i = 0; i < pointsOrStops.length; i++) {
+      var item = pointsOrStops[i];
+      var lat = Array.isArray(item)
+        ? Number(item[0])
+        : Number(item && (item.lat != null ? item.lat : item.latitude));
+      var lng = Array.isArray(item)
+        ? Number(item[1])
+        : Number(item && (item.lng != null ? item.lng : item.longitude));
+
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+
+      if (prev) {
+        var dLat = (lat - prev.lat) * toRad;
+        var dLng = (lng - prev.lng) * toRad;
+        var a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(prev.lat * toRad) *
+            Math.cos(lat * toRad) *
+            Math.sin(dLng / 2) *
+            Math.sin(dLng / 2);
+        var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        totalKm += earthRadiusKm * c;
+      }
+      prev = { lat: lat, lng: lng };
+    }
+
+    return Math.round(totalKm * 100) / 100;
+  };
+
+  /* Dual-channel live location sync (localStorage + BroadcastChannel + Firebase RTDB) */
   var LIVE_STORAGE_KEY = "wimb_live_locations_v1";
   var liveChannel = typeof BroadcastChannel === "function"
     ? new BroadcastChannel("wimb_live_locations")
@@ -127,25 +166,21 @@
       var key = window.normalizeBusId(busId);
       if (!key || !payload) return;
       var all = readLocalLiveMap();
-      all[key] = payload;
+      all[key] = Object.assign({}, payload, { busId: key });
       try {
         localStorage.setItem(LIVE_STORAGE_KEY, JSON.stringify(all));
-      } catch (_) {
-        // Ignore storage quota errors
-      }
+      } catch (_) {}
       if (liveChannel) {
         try {
-          liveChannel.postMessage({ busId: key, payload: payload, all: all });
-        } catch (_) {
-          // Ignore channel post errors
-        }
+          liveChannel.postMessage({ busId: key, payload: all[key], all: all });
+        } catch (_) {}
       }
     },
 
     subscribe: function (callback) {
       if (typeof callback !== "function") return function () {};
       var onStorage = function (event) {
-        if (!event || event.key === LIVE_STORAGE_KEY) {
+        if (!event || !event.key || event.key === LIVE_STORAGE_KEY) {
           callback(readLocalLiveMap());
         }
       };
@@ -195,7 +230,7 @@
     }
   };
 
-  /* Single Active Login Lock (one concurrent session per credential across tabs & devices) */
+  /* Single Active Login Lock */
   var LOCK_STORAGE_KEY = "wimb_session_locks_v1";
   var TAB_ID_KEY = "wimb_tab_session_id_v1";
   var LOCK_TTL_MS = 90000;
@@ -235,15 +270,11 @@
   function writeLocalLocks(locks) {
     try {
       localStorage.setItem(LOCK_STORAGE_KEY, JSON.stringify(locks));
-    } catch (_) {
-      // Ignore storage errors
-    }
+    } catch (_) {}
     if (lockChannel) {
       try {
         lockChannel.postMessage({ locks: locks });
-      } catch (_) {
-        // Ignore post errors
-      }
+      } catch (_) {}
     }
   }
 
@@ -284,9 +315,7 @@
               reason: "This account is currently active on another device or browser. Log out there first."
             };
           }
-        } catch (_) {
-          // If Firebase rules restrict activeSessions reads, proceed cleanly with localStorage lock
-        }
+        } catch (_) {}
       }
 
       var payload = {
@@ -308,9 +337,7 @@
           var writeRef = window.database.ref("activeSessions/" + key);
           writeRef.onDisconnect().remove().catch(function () {});
           writeRef.set(payload).catch(function () {});
-        } catch (_) {
-          // Ignore Firebase write restriction
-        }
+        } catch (_) {}
       }
 
       if (heartbeatTimers[key]) {
@@ -361,4 +388,3 @@
     window.ensureFirebaseAuth();
   }
 })();
-

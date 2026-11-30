@@ -15,6 +15,7 @@
 
   var originalSetItem = Storage.prototype.setItem;
   var applyingRemote = false;
+  var lastSyncedJson = {};
   var refs = {};
 
   function parse(value) {
@@ -25,6 +26,15 @@
     }
   }
 
+  function normalizeRemoteValue(val) {
+    if (Array.isArray(val)) {
+      return val.filter(function (item) {
+        return item !== null && item !== undefined;
+      });
+    }
+    return val;
+  }
+
   function attachSync() {
     Object.keys(keyPaths).forEach(function (key) {
       var path = keyPaths[key];
@@ -32,15 +42,30 @@
       refs[key] = ref;
 
       ref.on("value", function (snapshot) {
-        var remote = snapshot.val();
-        var local = localStorage.getItem(key);
-        if (remote === null) return;
+        var raw = snapshot.val();
+        if (raw === null || raw === undefined) return;
 
+        var remote = normalizeRemoteValue(raw);
         var remoteText = JSON.stringify(remote);
-        if (local !== remoteText) {
+        var local = localStorage.getItem(key);
+
+        var normalizedLocalText = "";
+        if (local !== null) {
+          try {
+            normalizedLocalText = JSON.stringify(normalizeRemoteValue(JSON.parse(local)));
+          } catch (_) {
+            normalizedLocalText = local;
+          }
+        }
+
+        if (normalizedLocalText !== remoteText && lastSyncedJson[key] !== remoteText) {
+          lastSyncedJson[key] = remoteText;
           applyingRemote = true;
-          originalSetItem.call(localStorage, key, remoteText);
-          applyingRemote = false;
+          try {
+            originalSetItem.call(localStorage, key, remoteText);
+          } finally {
+            applyingRemote = false;
+          }
           window.dispatchEvent(new CustomEvent("wimb:data-updated", {
             detail: { key: key, path: path }
           }));
@@ -52,16 +77,27 @@
   }
 
   Storage.prototype.setItem = function (key, value) {
-    originalSetItem.call(this, key, value);
+    var strVal = String(value);
+    originalSetItem.call(this, key, strVal);
+
     if (applyingRemote || !Object.prototype.hasOwnProperty.call(keyPaths, key)) return;
+
+    var parsed = parse(strVal);
+    var normalized = normalizeRemoteValue(parsed);
+    var serialized = JSON.stringify(normalized);
+
+    if (lastSyncedJson[key] === serialized) return;
+    lastSyncedJson[key] = serialized;
+
     var ref = refs[key] || window.database.ref(keyPaths[key]);
     if (!ref) return;
-    var payload = parse(String(value));
+
     var write = function () {
-      return ref.set(payload).catch(function (error) {
+      return ref.set(normalized).catch(function (error) {
         console.warn("[WIMB sync] Write failed for " + key + ":", error && error.message ? error.message : error);
       });
     };
+
     if (typeof window.ensureFirebaseAuth === "function") {
       window.ensureFirebaseAuth().then(write);
     } else {
@@ -81,7 +117,9 @@
         var ref = refs[key] || window.database.ref(path);
         return ref.once("value").then(function (snapshot) {
           if (snapshot.exists()) return;
-          return ref.set(value);
+          var normalized = normalizeRemoteValue(value);
+          lastSyncedJson[key] = JSON.stringify(normalized);
+          return ref.set(normalized);
         });
       }).catch(function (error) {
         console.warn("[WIMB sync] Initial seed skipped for " + key + ":", error && error.message ? error.message : error);

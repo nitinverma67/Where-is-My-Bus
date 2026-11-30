@@ -229,6 +229,13 @@
       `;
       return;
     }
+    const stops = getRouteStops(driverRoute);
+const computedKm = typeof window.calculateRouteDistanceKm === "function"
+  ? window.calculateRouteDistanceKm(stops)
+  : 0;
+const displayDistanceKm = computedKm > 0
+  ? computedKm
+  : (driverRoute.totalDistanceKm || "--");
 
     driverBus = driverBus || getBusForRoute(driverRoute);
     const busNumber = driverBus?.busNumber || "--";
