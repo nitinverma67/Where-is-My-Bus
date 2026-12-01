@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Where Is My Bus</title>
+  <meta name="description" content="Live campus bus tracking, route finder, pickup requests, and fleet management built with JavaScript, Google Maps, and Firebase Realtime Database.">
+  <meta property="og:title" content="Where Is My Bus">
+  <meta property="og:description" content="Live campus bus tracking, route finder, pickup requests, and fleet management.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>*{box-sizing:border-box;margin:0;padding:0}html,body{width:100%;min-height:100dvh;font-family:Plus Jakarta Sans,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;overflow:hidden auto}body{background-color:#2d1507;background-image:linear-gradient(#1c100a8f 0%,#2d1507c7 100%),url(/assets/home-bg-BexI96IP.jpg);background-position:50%;background-repeat:no-repeat;background-size:cover}.home-container{text-align:center;flex-direction:column;justify-content:center;align-items:center;width:100%;min-height:100dvh;padding:28px;display:flex}.heading{color:#fff;text-shadow:0 3px 16px #00000073;margin-bottom:42px}.heading h1{letter-spacing:-.025em;font-size:clamp(32px,5vw,54px);font-weight:800}.heading p{color:#ffedd5;margin-top:10px;font-size:clamp(14px,2vw,17px);font-weight:500}.heading-line{background:#f97316;border-radius:999px;width:72px;height:4px;margin:18px auto 0}.portal-grid{grid-template-columns:repeat(3,1fr);gap:24px;width:min(920px,100%);display:grid}.portal-card{background:#431407;border:2px solid #ffedd599;border-radius:18px;align-items:flex-end;height:256px;text-decoration:none;transition:transform .25s,box-shadow .25s,border-color .25s;display:flex;position:relative;overflow:hidden;box-shadow:0 16px 38px #0000005c}.portal-card img{object-fit:cover;object-position:center;width:100%;height:100%;transition:transform .35s;position:absolute;inset:0}.portal-card:after{content:"";background:linear-gradient(#0000000f 0%,#9a34127a 52%,#431407f0 100%);position:absolute;inset:0}.portal-card:hover{border-color:#fb923c;transform:translateY(-6px);box-shadow:0 22px 46px #00000075}.portal-card:hover img{transform:scale(1.06)}.portal-card-content{z-index:2;color:#fff;text-align:left;justify-content:space-between;align-items:flex-end;gap:12px;width:100%;padding:20px 18px;display:flex;position:relative}.portal-card-text h2{letter-spacing:-.015em;margin-bottom:4px;font-size:20px;font-weight:800}.portal-card-text p{color:#ffedd5;font-size:12px;line-height:1.4}.portal-arrow{color:#fff;background:#f10000;border:1.5px solid #ffffff8c;border-radius:50%;flex-shrink:0;justify-content:center;align-items:center;width:34px;height:34px;font-size:17px;font-weight:700;transition:background .2s,transform .2s;display:inline-flex}.portal-card:hover .portal-arrow{background:#f97316;transform:translate(3px)}@media (width<=760px){.portal-grid{gap:16px}.portal-card{height:210px}.portal-card-content{padding:16px 14px}.portal-card-text h2{font-size:17px}}@media (width<=580px){.home-container{padding:18px}.heading{margin-bottom:26px}.portal-grid{grid-template-columns:1fr;gap:14px;width:min(360px,100%)}.portal-card{border-radius:14px;height:126px}.portal-card-content{align-items:center;padding:14px 16px}.portal-card-text h2{font-size:18px}}@media (height<=600px) and (width>=581px){.heading{margin-bottom:20px}.portal-card{height:184px}}</style>
+</head>
+
+<body>
+
+  <main class="home-container">
+
+    <div class="heading">
+      <h1>Where Is My Bus?</h1>
+     
+      <div class="heading-line"></div>
+    </div>
+
+    <div class="portal-grid">
+
+      <a href="student.html" class="portal-card">
+        <img src="/assets/student-_lbFA7Rt.jpg" alt="Student Portal">
+        <div class="portal-card-content">
+          <div class="portal-card-text">
+            <h2>Student Portal</h2>
+           
+          </div>
+          <span class="portal-arrow" aria-hidden="true">→</span>
+        </div>
+      </a>
+
+      <a href="driver.html" class="portal-card">
+        <img src="/assets/driver-CtdxQnnm.jpg" alt="Driver Portal">
+        <div class="portal-card-content">
+          <div class="portal-card-text">
+            <h2>Driver Portal</h2>
+            
+          </div>
+          <span class="portal-arrow" aria-hidden="true">→</span>
+        </div>
+      </a>
+
+      <a href="management.html" class="portal-card">
+        <img src="/assets/management-BjwddfUx.jpg" alt="Management Portal">
+        <div class="portal-card-content">
+          <div class="portal-card-text">
+            <h2>Management Portal</h2>
+           
+          </div>
+          <span class="portal-arrow" aria-hidden="true">→</span>
+        </div>
+      </a>
+
+    </div>
+
+  </main>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="config.js?v=4"></script>
+  <script src="firebase.js"></script>
+
+</body>
+</html>

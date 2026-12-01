@@ -1,4 +1,4 @@
-window.APP_CONFIG = window.APP_CONFIG || { googleMapsApiKey: "" };
+window.APP_CONFIG = window.APP_CONFIG || { googleMapsApiKey: "AIzaSyAACrE1SnGVhSfuKhsfK-zMeH-rsFmnSIE" };
 window.APP_DATA = {
   "students": [
     { "username": "nitin", "password": "123", "name": "Nitin", "routeId": "" },

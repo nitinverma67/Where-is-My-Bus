@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ea580c">
+  <title>Management Portal</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="management.css">
+  <link rel="stylesheet" href="config.js">
+</head>
+<body>
+
+  <!-- LOGIN -->
+  <section id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <h1>Management Login</h1>
+     
+
+      <form id="loginForm">
+        <div class="field">
+          <label for="managerUsername">Username</label>
+          <input id="managerUsername" required autocomplete="username" placeholder="management">
+        </div>
+
+        <div class="field">
+          <label for="managerPassword">Password</label>
+          <input id="managerPassword" type="password" required autocomplete="current-password" placeholder="Enter password">
+        </div>
+
+        <p id="loginError" class="login-error" role="alert"></p>
+
+        <button class="primary-btn full-btn" type="submit" id="loginSubmitBtn">
+          Sign In
+        </button>
+      </form>
+
+      <div class="login-back-row">
+        <a href="index.html" class="back-portal-link">← Back to portals</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- MANAGEMENT APPLICATION -->
+  <div id="managementApp" class="app-shell hidden">
+
+    <!-- CLEAN 2-OPTION HEADER -->
+    <header class="topbar">
+      <div class="topbar-title">
+       
+        <strong id="managerName">Management</strong>
+      </div>
+
+      <nav class="top-nav" aria-label="Management navigation">
+        <button class="nav-tab active" data-page="homePage" type="button">Home</button>
+        <button class="nav-tab" data-page="managePage" type="button">Manage</button>
+      </nav>
+    </header>
+
+    <main class="main-content">
+
+      <!-- HOME PAGE -->
+      <section id="homePage" class="page-view active-page">
+
+        <div class="stats">
+          <article class="stat-card">
+            <span>Routes</span>
+            <strong id="routeCount">0</strong>
+            <small>Active campus routes</small>
+          </article>
+
+          <article class="stat-card">
+            <span>Buses</span>
+            <strong id="busCount">0</strong>
+            <small>Registered buses</small>
+          </article>
+
+          <article class="stat-card">
+            <span>Drivers</span>
+            <strong id="driverCount">0</strong>
+            <small>Registered drivers</small>
+          </article>
+        </div>
+
+        <!-- ALL BUSES LIVE LOCATION MAP -->
+        <section class="panel map-panel">
+          <div class="panel-heading">
+            
+            <button id="fitAllBusesBtn" class="secondary-btn" type="button">Fit All Buses</button>
+          </div>
+
+          <div class="live-fleet-bar">
+            <div class="fleet-summary-row">
+              <span class="fleet-pill" id="liveFleetPill">0 Active Buses</span>
+              
+            </div>
+            <div id="liveBusChips" class="fleet-bus-chips"></div>
+          </div>
+
+          <div id="managementMap" class="management-map"></div>
+        </section>
+
+        <!-- OVERVIEW LISTS (READ-ONLY ON HOME) -->
+        <div class="content-grid">
+          <section class="panel">
+            <div class="panel-heading">
+              <h2>Routes Overview</h2>
+            </div>
+            <div id="routeList" class="route-list"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <h2>Recent Updates &amp; Alerts</h2>
+            </div>
+            <div id="noticeList" class="notice-list"></div>
+          </section>
+        </div>
+
+      </section>
+
+
+      <!-- MANAGE PAGE -->
+      <section id="managePage" class="page-view">
+
+        <!-- 1. MESSAGE ALERTS BOX FIRST -->
+        <section class="panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Message Alerts</h2>
+              
+            </div>
+          </div>
+
+          <form id="noticeForm">
+            <div class="form-grid">
+              <div class="field">
+                <label for="noticeTitle">Alert Title</label>
+                <input id="noticeTitle" required maxlength="120" placeholder="Example: Morning schedule update">
+              </div>
+
+              <div class="field">
+                <label for="noticeAudience">Send To</label>
+                <select id="noticeAudience">
+                  <option value="both">Students and drivers</option>
+                  <option value="student">Students only</option>
+                  <option value="driver">Drivers only</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="noticeRoute">Route</label>
+                <select id="noticeRoute">
+                  <option value="all">All routes</option>
+                </select>
+              </div>
+
+              <div class="field full">
+                <label for="noticeBody">Message</label>
+                <textarea id="noticeBody" rows="3" required maxlength="3000" placeholder="Write your message or alert..."></textarea>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button class="primary-btn" type="submit">Send Alert</button>
+            </div>
+          </form>
+
+          <p id="noticeFeedback" class="status hidden"></p>
+        </section>
+
+        <!-- 2. COMPACT ROUTE MANAGER -->
+        <section class="panel" id="routeUnifiedManager">
+          <div class="panel-heading">
+            <div>
+              <h2>Route Management</h2>
+              
+            </div>
+          </div>
+
+          <div class="field selector-field">
+            <label for="routeSelector">Select Route</label>
+            <select id="routeSelector">
+              <option value="">Select a route</option>
+            </select>
+          </div>
+
+          <!-- SUMMARY OF SELECTED ROUTE -->
+          <div id="routeSummaryCard" class="route-summary-box hidden">
+            <div class="summary-top">
+              <div>
+                <h3 id="summaryRouteTitle">Route Name</h3>
+                <p id="summaryRouteSub" class="muted"></p>
+              </div>
+              <button type="button" id="toggleEditRouteBtn" class="primary-btn">Edit Route</button>
+            </div>
+
+            <div class="summary-grid" id="routeSummaryDetails"></div>
+          </div>
+
+          <!-- STEP-BY-STEP ROUTE EDITOR (HIDDEN UNTIL "EDIT ROUTE" IS CLICKED) -->
+          <div id="routeEditor" class="route-editor-wrap hidden">
+            <div class="editor-tabs" role="tablist">
+              <button type="button" class="editor-tab active" data-editor-tab="driverTab">Driver</button>
+              <button type="button" class="editor-tab" data-editor-tab="busTab">Change Bus</button>
+              <button type="button" class="editor-tab" data-editor-tab="timingTab">Timing</button>
+              <button type="button" class="editor-tab" data-editor-tab="stopsTab">Stops</button>
+            </div>
+
+            <form id="routeForm">
+              <!-- TAB 1: DRIVER -->
+              <div id="driverTab" class="editor-tab-panel active">
+                <div class="tab-header-row">
+                  <h3>Change or Assign Driver</h3>
+                  <button type="button" id="toggleAddDriverBtn" class="secondary-btn">+ Add Driver</button>
+                </div>
+
+                <div class="field">
+                  <label for="driverSelector">Current Driver List</label>
+                  <select id="driverSelector"></select>
+                </div>
+
+                <div id="currentDriverList" class="driver-chip-list"></div>
+
+                <div id="addDriverFormBox" class="add-driver-box hidden">
+                  <h4>New Driver Details</h4>
+                  <div class="form-grid">
+                    <div class="field">
+                      <label for="newDriverName">Driver Name</label>
+                      <input id="newDriverName" type="text" placeholder="Full name">
+                    </div>
+                    <div class="field">
+                      <label for="newDriverPhone">Phone Number</label>
+                      <input id="newDriverPhone" type="tel" placeholder="+91 ...">
+                    </div>
+                    <div class="field">
+                      <label for="newDriverUsername">Login Username</label>
+                      <input id="newDriverUsername" type="text" placeholder="Username">
+                    </div>
+                    <div class="field">
+                      <label for="newDriverPassword">Login Password</label>
+                      <input id="newDriverPassword" type="text" placeholder="Password">
+                    </div>
+                  </div>
+                  <div class="actions">
+                    <button type="button" id="saveNewDriverBtn" class="primary-btn">Create &amp; Assign Driver</button>
+                    <button type="button" id="cancelNewDriverBtn" class="secondary-btn">Cancel</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TAB 2: CHANGE BUS -->
+              <div id="busTab" class="editor-tab-panel">
+                <h3>Change Bus</h3>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="assignedBus">Assigned Bus</label>
+                    <select id="assignedBus"></select>
+                  </div>
+                  <div class="field">
+                    <label for="busNumber">Bus Number</label>
+                    <input id="busNumber" required placeholder="MP-04-HE-1001">
+                  </div>
+                  <div class="field">
+                    <label for="busModel">Bus Model</label>
+                    <input id="busModel" placeholder="Tata Starbus Ultra BS6">
+                  </div>
+                  <div class="field">
+                    <label for="busCapacity">Capacity</label>
+                    <input id="busCapacity" type="number" min="1">
+                  </div>
+                  <div class="field">
+                    <label for="busStatus">Bus Status</label>
+                    <select id="busStatus">
+                      <option value="on_route">On route</option>
+                      <option value="available">Available</option>
+                      <option value="delayed">Delayed</option>
+                      <option value="maintenance">Maintenance</option>
+                      <option value="inactive">Inactive</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TAB 3: TIMING & ROUTE INFO -->
+              <div id="timingTab" class="editor-tab-panel">
+                <h3>Route &amp; Timing</h3>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="routeCode">Route Code</label>
+                    <input id="routeCode" required>
+                  </div>
+                  <div class="field">
+                    <label for="routeName">Route Name</label>
+                    <input id="routeName" required>
+                  </div>
+                  <div class="field">
+                    <label for="startPoint">Starting Point</label>
+                    <input id="startPoint" required>
+                  </div>
+                  <div class="field">
+                    <label for="destination">Destination</label>
+                    <input id="destination" required>
+                  </div>
+                  <div class="field">
+                    <label for="departureTime">Departure Time</label>
+                    <input id="departureTime" placeholder="06:40 AM" required>
+                  </div>
+                  <div class="field">
+                    <label for="arrivalTime">Arrival Time</label>
+                    <input id="arrivalTime" placeholder="08:25 AM" required>
+                  </div>
+                  <div class="field">
+                    <label for="distanceKm">Distance (km)</label>
+                    <input id="distanceKm" type="number" min="0" step="0.1">
+                  </div>
+                </div>
+              </div>
+
+              <!-- TAB 4: STOPS (SEQUENCE ORDER, NAME, TIME — NO LAT/LNG) -->
+              <div id="stopsTab" class="editor-tab-panel">
+                <div class="tab-header-row">
+                  <h3>Route Stops</h3>
+                  <button id="addStopBtn" type="button" class="secondary-btn">+ Add Stop</button>
+                </div>
+                <div id="stopsEditor"></div>
+              </div>
+
+              <div class="actions editor-save-bar">
+                <button class="primary-btn" type="submit">Save Route Changes</button>
+              </div>
+            </form>
+
+            <p id="routeFeedback" class="status hidden"></p>
+          </div>
+        </section>
+
+        <!-- 3. SESSION LOGOUT -->
+        <section class="panel logout-panel">
+          <div>
+            <h2>Session</h2>
+            
+          </div>
+          <button id="logoutBtn" class="danger-outline-btn" type="button">Log out</button>
+        </section>
+
+      </section>
+
+    </main>
+  </div>
+
+  <script src="config.js?v=4"></script>
+ 
+  
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="firebase.js"></script>
+  <script src="cloud-sync.js"></script>
+  <script src="data.js"></script>
+  <script src="route-directions.js"></script>
+  <script src="live-map.js"></script>
+  <script src="management.js"></script>
+  <script src="management-navigation.js"></script>
+  <script src="management-live-map.js"></script>
+
+</body>
+</html>

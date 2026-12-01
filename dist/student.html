@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en" class="portal-student">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ea580c">
+
+  <title>Student Portal</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="student.css">
+</head>
+
+<body>
+
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="login-shell">
+    <section class="login-card">
+
+      <div class="login-heading">
+        <h1>Student Login</h1>
+       
+      </div>
+
+      <form id="loginForm">
+        <label>
+          Username
+          <input
+            id="username"
+            autocomplete="username"
+            required
+            
+          >
+        </label>
+
+        <label>
+          Password
+          <input
+            id="password"
+            type="password"
+            autocomplete="current-password"
+            required
+            placeholder="Enter password"
+          >
+        </label>
+
+        <p id="loginError" class="error" role="alert"></p>
+
+        <button class="btn primary full" type="submit" id="loginSubmitBtn">
+          Sign in
+        </button>
+      </form>
+
+      <div class="login-back-row">
+        <a href="index.html" class="back-portal-link">← Back to portals</a>
+      </div>
+
+    </section>
+  </div>
+
+
+  <!-- MAIN APP SCREEN -->
+  <div id="appScreen" class="hidden">
+
+    <!-- CLEAN 2-OPTION HEADER (USERNAME ONLY + HOME | MANAGE) -->
+    <header class="topbar">
+      <div class="topbar-user-title">
+        <strong id="userName">nitin</strong>
+      </div>
+
+      <nav class="top-nav" aria-label="Student navigation">
+        <button type="button" class="nav-tab active" data-section="homeSection">Home</button>
+        <button type="button" class="nav-tab" data-section="manageSection">Manage</button>
+      </nav>
+    </header>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+      <!-- HOME TAB -->
+      <section id="homeSection" class="content-section page-active">
+
+        <!-- COMPACT CURRENT ROUTE -->
+        <section class="panel">
+          <div class="compact-route-bar">
+            <div class="compact-route-title">
+              <span class="compact-label">Current Route</span>
+              <h2 id="currentRouteNameDisplay">No route selected</h2>
+            </div>
+
+            <div class="compact-route-actions">
+              <button type="button" class="btn light" id="toggleMoreBtn">Show More</button>
+              <button type="button" class="btn light" id="toggleStopsBtn">Show Stops</button>
+            </div>
+          </div>
+
+          <!-- COLLAPSIBLE MORE DETAILS -->
+          <div id="routeMoreBox" class="expand-box hidden">
+            <div id="routeMoreDetails" class="route-details-grid"></div>
+          </div>
+
+          <!-- COLLAPSIBLE STOPS LIST -->
+          <div id="routeStopsBox" class="expand-box hidden">
+            <h3 class="stops-heading" id="routeStopsHeading">Route Stops</h3>
+            <div id="routeStopsList" class="stops-list"></div>
+          </div>
+        </section>
+
+
+        <!-- SINGLE UNIFIED MAP: LIVE BUS TRACKING + PICKUP POINT REQUEST -->
+        <section class="panel map-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Live Bus Map &amp; Pickup Point</h2>
+             
+            </div>
+            <span class="tracker-pill offline" id="liveBusPill">Offline</span>
+          </div>
+
+          <div class="live-tracker-bar">
+            <form id="trackBusForm" class="live-tracker-controls">
+              <input
+                id="liveBusIdInput"
+                type="text"
+                placeholder="Bus ID (e.g. MP-04-HE-1001)"
+                autocomplete="off"
+              >
+              <button id="trackBusBtn" class="btn primary" type="submit">Track Bus</button>
+              <button id="toggleStudentGpsBtn" class="btn violet-btn" type="button">Share My Location</button>
+              <label class="follow-toggle">
+                <input id="followBusToggle" type="checkbox" checked>
+                <span>Follow bus</span>
+              </label>
+            </form>
+
+            <div id="studentActiveBusChips" class="live-active-buses hidden"></div>
+
+            <p class="live-tracker-msg" id="liveBusMessage">
+              Select a route or enter a Bus ID to track live GPS updates.
+            </p>
+
+            <div class="live-telemetry-row">
+              <div class="telemetry-chip">
+                <small>Last Update</small>
+                <b id="liveBusAge">--</b>
+              </div>
+              
+              <div class="telemetry-chip">
+                <small>Speed</small>
+                <b id="liveBusSpeed">--</b>
+              </div>
+              <div class="telemetry-chip purple-highlight">
+                <small>Distance to Bus (Google Maps)</small>
+                <b id="busStudentDistance">--</b>
+              </div>
+              <div class="telemetry-chip">
+                <small>My Live Location</small>
+                <b id="studentGpsStatus">Off</b>
+              </div>
+            </div>
+          </div>
+
+          <div id="studentMap" class="map"></div>
+
+          <!-- EMBEDDED PICKUP POINT CONTROLS ON THE SAME MAP -->
+          <div class="pickup-inline-bar">
+            <div class="pickup-inline-info">
+              <strong>Pickup Point Request</strong>
+              <span id="myPickup" class="muted">Click along your route on the map above to place your pickup pin.</span>
+            </div>
+            <div class="pickup-inline-actions">
+              <button id="resetPinBtn" class="btn light" type="button">Reset Pin</button>
+              <button id="savePickupBtn" class="btn primary" type="button">Save Pickup Point</button>
+            </div>
+          </div>
+          <p id="pickupMessage" class="form-message" role="status"></p>
+        </section>
+
+
+        <!-- ALERTS -->
+        <div class="alerts-grid">
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Management Alerts</h2>
+                <p class="muted">Announcements from transport management.</p>
+              </div>
+            </div>
+            <div id="studentManagementNotices" class="notice-list">
+              <p class="empty">No management alerts yet.</p>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Driver Alerts</h2>
+                <p class="muted">Updates from your route driver or send them a message.</p>
+              </div>
+              <button type="button" class="btn primary" id="toggleMsgDriverBtn">Message Driver</button>
+            </div>
+
+            <!-- INLINE MESSAGE DRIVER FORM -->
+            <form id="messageDriverForm" class="message-driver-box hidden">
+              <label>
+                Message for Driver
+                <textarea id="studentDriverMsg" rows="3" maxlength="300" required placeholder="Write a message for your route driver"></textarea>
+              </label>
+              <div class="actions-row">
+                <button type="submit" class="btn primary">Send to Driver</button>
+                <button type="button" class="btn light" id="cancelMsgDriverBtn">Cancel</button>
+              </div>
+              <p id="msgDriverFeedback" class="form-message" role="status"></p>
+            </form>
+
+            <div id="studentNotices" class="notice-list">
+              <p class="empty">Select a route to view driver alerts.</p>
+            </div>
+          </section>
+        </div>
+
+      </section>
+
+
+      <!-- MANAGE TAB -->
+      <section id="manageSection" class="content-section">
+
+        <!-- CHANGE ROUTE & INTERMEDIATE STOP SEARCH -->
+        <section class="panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Change Route &amp; Search Intermediate Stop</h2>
+              
+            </div>
+            <button id="toggleAllRoutesBtn" class="btn light" type="button">Show All Routes</button>
+          </div>
+
+          <div id="currentRouteManageCard" class="current-route-manage-box"></div>
+
+          <div class="route-manage-controls">
+            <label class="field-block">
+              
+              <select id="studentRouteSelect">
+                <option value="">-- Select a route --</option>
+              </select>
+            </label>
+
+            <label class="field-block">
+             
+              <div class="search-row">
+                <input
+                  id="routeSearch"
+                  placeholder="Type a stop name (e.g. Karond, Lalghati, Piplani, Misrod)"
+                >
+                <button id="clearSearch" class="btn light" type="button">Clear</button>
+              </div>
+            </label>
+          </div>
+
+          <div id="routeResults" class="route-results hidden"></div>
+        </section>
+
+
+        <!-- ACCOUNT: COLLAPSIBLE UPDATE PASSWORD & LOGOUT -->
+        <div class="manage-bottom-grid">
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Account Password</h2>
+                <p class="muted">Update your student login password anytime.</p>
+              </div>
+              <button type="button" class="btn light" id="togglePasswordBtn">Update Password</button>
+            </div>
+
+            <form id="studentPasswordForm" class="form-stack hidden">
+              <label>
+                Current Password
+                <input id="currentPassword" type="password" required autocomplete="current-password" placeholder="Enter current password">
+              </label>
+
+              <label>
+                New Password
+                <input id="newPassword" type="password" required minlength="3" autocomplete="new-password" placeholder="Enter new password">
+              </label>
+
+              <label>
+                Confirm New Password
+                <input id="confirmPassword" type="password" required minlength="3" autocomplete="new-password" placeholder="Re-enter new password">
+              </label>
+
+              <div class="actions-row">
+                <button type="submit" class="btn primary">Save Password</button>
+              </div>
+              <p id="passwordFeedback" class="form-message" role="status"></p>
+            </form>
+          </section>
+
+          <section class="panel logout-panel">
+            <div>
+              <h2>Session</h2>
+             
+            </div>
+            <button id="logoutBtn" class="btn danger-outline" type="button">
+              Log out
+            </button>
+          </section>
+        </div>
+
+      </section>
+
+    </main>
+
+  </div>
+
+
+  <!-- SCRIPTS -->
+  <script src="config.js?v=4"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
+  <script src="firebase.js"></script>
+  <script src="cloud-sync.js"></script>
+  <script src="data.js"></script>
+  <script src="route-directions.js"></script>
+  <script src="live-map.js"></script>
+  <script src="student.js"></script>
+
+</body>
+</html>
