@@ -15,35 +15,72 @@
 </head>
 <body>
 
-  <!-- LOGIN -->
-  <section id="loginScreen" class="login-screen">
-    <div class="login-card">
-      <h1>Management Login</h1>
-     
+  
+<!-- LOGIN -->
+<section id="loginScreen" class="login-screen">
+
+  <div class="login-card">
+
+    <!-- LEFT WELCOME SECTION -->
+    <div class="login-welcome">
+      <h1>Welcome<br>Back</h1>
+      <p>
+        Manage your bus routes, drivers, schedules and live
+        fleet information from one place.
+      </p>
+    </div>
+
+    <!-- RIGHT LOGIN SECTION -->
+    <div class="login-form-panel">
+
+      <h2>Login</h2>
+      
 
       <form id="loginForm">
+
         <div class="field">
           <label for="managerUsername">Username</label>
-          <input id="managerUsername" required autocomplete="username" placeholder="management">
+          <input
+            id="managerUsername"
+            required
+            autocomplete="username"
+            placeholder="Enter username"
+          >
         </div>
 
         <div class="field">
           <label for="managerPassword">Password</label>
-          <input id="managerPassword" type="password" required autocomplete="current-password" placeholder="Enter password">
+          <input
+            id="managerPassword"
+            type="password"
+            required
+            autocomplete="current-password"
+            placeholder="Enter password"
+          >
         </div>
 
         <p id="loginError" class="login-error" role="alert"></p>
 
-        <button class="primary-btn full-btn" type="submit" id="loginSubmitBtn">
-          Sign In
+        <button
+          class="primary-btn full-btn"
+          type="submit"
+          id="loginSubmitBtn"
+        >
+          Login
         </button>
+
       </form>
 
       <div class="login-back-row">
-        <a href="index.html" class="back-portal-link">← Back to portals</a>
+        <a href="index.html" class="back-portal-link">
+          ← Back to portals
+        </a>
       </div>
+
     </div>
-  </section>
+  </div>
+</section>
+
 
   <!-- MANAGEMENT APPLICATION -->
   <div id="managementApp" class="app-shell hidden">

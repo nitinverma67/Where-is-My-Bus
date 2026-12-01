@@ -16,27 +16,36 @@
 
 <body>
 
-  <!-- LOGIN SCREEN -->
-  <div id="loginScreen" class="login-shell">
-    <section class="login-card">
+  
+<!-- LOGIN SCREEN -->
+<div id="loginScreen" class="login-shell">
+  <section class="login-card">
 
-      <div class="login-heading">
-        <h1>Student Login</h1>
-       
-      </div>
+    <!-- LEFT SIDE -->
+    <div class="login-welcome">
+      <h1>Welcome<br>Back</h1>
+      <p>
+        Welcome to jnct bus portal
+      </p>
+    </div>
+
+    <!-- RIGHT SIDE -->
+    <div class="login-form-panel">
+      <h2>Login</h2>
 
       <form id="loginForm">
-        <label>
+
+        <label class="login-field">
           Username
           <input
             id="username"
             autocomplete="username"
             required
-            
+            placeholder="Enter username"
           >
         </label>
 
-        <label>
+        <label class="login-field">
           Password
           <input
             id="password"
@@ -47,19 +56,30 @@
           >
         </label>
 
+        <div class="remember-row">
+          <label>
+            <input type="checkbox" id="rememberMe">
+            <span>Remember Me</span>
+          </label>
+        </div>
+
         <p id="loginError" class="error" role="alert"></p>
 
         <button class="btn primary full" type="submit" id="loginSubmitBtn">
-          Sign in
+          Login
         </button>
+
+        <div class="login-back-row">
+          <a href="index.html" class="back-portal-link">
+            ← Back to portals
+          </a>
+        </div>
+
       </form>
+    </div>
 
-      <div class="login-back-row">
-        <a href="index.html" class="back-portal-link">← Back to portals</a>
-      </div>
-
-    </section>
-  </div>
+  </section>
+</div>
 
 
   <!-- MAIN APP SCREEN -->

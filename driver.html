@@ -14,28 +14,74 @@
 </head>
 <body class="portal-driver">
 
-  <!-- LOGIN SCREEN -->
-  <section class="login-screen" id="loginScreen">
-    <div class="login-card">
-      <h1>Driver Login</h1>
-     
+ 
+<!-- LOGIN SCREEN -->
+<section class="login-screen" id="loginScreen">
+
+  <div class="login-card">
+
+    <!-- LEFT SIDE -->
+    <div class="login-welcome">
+      <h1>Welcome<br>Back </h1>
+      <p>
+        Welcome to the Driver Portal. Sign in to manage your
+        assigned route, share your live bus location and
+        view student pickup requests.
+      </p>
+    </div>
+
+    <!-- RIGHT SIDE -->
+    <div class="login-form-panel">
+
+      <h2>Login</h2>
 
       <form id="loginForm">
-        <label for="username">Route Username</label>
-        <input type="text" id="username" placeholder="e.g. vidisha, sehore, or manit" autocomplete="username" required>
 
-        <label for="password">Password</label>
-        <input type="password" id="password" placeholder="Enter password" autocomplete="current-password" required>
+        <label class="login-field" for="username">
+          Route Username
+          <input
+            type="text"
+            id="username"
+            placeholder="Enter route username"
+            autocomplete="username"
+            required
+          >
+        </label>
+
+        <label class="login-field" for="password">
+          Password
+          <input
+            type="password"
+            id="password"
+            placeholder="Enter password"
+            autocomplete="current-password"
+            required
+          >
+        </label>
 
         <p class="login-error" id="loginError" role="alert"></p>
-        <button type="submit" class="primary-btn login-btn" id="loginSubmitBtn">Sign In</button>
+
+        <button
+          type="submit"
+          class="primary-btn login-btn"
+          id="loginSubmitBtn"
+        >
+          Login
+        </button>
+
+        <div class="login-back-row">
+          <a href="index.html" class="back-portal-link">
+            ← Back to portals
+          </a>
+        </div>
+
       </form>
 
-      <div class="login-back-row">
-        <a href="index.html" class="back-portal-link">← Back to portals</a>
-      </div>
     </div>
-  </section>
+
+  </div>
+</section>
+
 
   <!-- APP SCREEN -->
   <div class="app-screen" id="appScreen" style="display:none;">
