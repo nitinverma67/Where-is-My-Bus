@@ -974,11 +974,13 @@
     );
 
     var center = opts.center || { lat: 23.2599, lng: 77.4126 };
-    var map = window.L.map(container).setView([center.lat, center.lng], opts.zoom || 12);
-    window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: "&copy; OpenStreetMap contributors"
-    }).addTo(map);
+    var map = window.L.map(container)
+    .setView([center.lat, center.lng], opts.zoom || 12);
+
+window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'
+}).addTo(map);
 
     if (!opts.suppressHint) {
       if (getComputedStyle(container).position === "static") {
@@ -1225,24 +1227,25 @@
 
   window.WIMBMap = {
     create: function (elementOrId, options) {
-      var el = typeof elementOrId === "string"
-        ? document.getElementById(elementOrId)
-        : elementOrId;
-      if (!el) return null;
+        var el = typeof elementOrId === "string"
+            ? document.getElementById(elementOrId)
+            : elementOrId;
 
-      var opts = options || {};
-      var apiKey = getApiKey();
+        if (!el) return null;
 
-      if (apiKey && !googleAuthFailed) {
-        opts.apiKey = apiKey;
-        return createGoogleController(el, opts);
-      }
-      return createLeafletFallback(el, { ...opts, suppressHint: googleAuthFailed });
+        var opts = options || {};
+
+        return createLeafletFallback(el, {
+            ...opts,
+            suppressHint: true
+        });
     },
+
     isGoogleMapsActive: function () {
-      return Boolean(getApiKey());
+        return false;
     },
+
     haversineMeters: haversineMeters,
     formatDistance: formatDistance
-  };
+};
 })();
