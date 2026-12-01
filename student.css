@@ -1,9 +1,9 @@
 :root {
-  --bg: #faf7f4;
+  --bg: #ffffff;
   --surface: #ffffff;
   --surface-soft: #fff7ed;
-  --border: #ecd9c6;
-  --border-strong: #fdba74;
+  --border: #e5e5e5;
+  --border-strong: #fca311;
   --text: #1c1917;
   --muted: #57534e;
   --orange: #ea580c;
@@ -328,9 +328,11 @@ body {
   position: sticky;
   top: 0;
   z-index: 50;
+  width: 100%;
   background: #ffffff;
   border-bottom: 1px solid var(--border);
-  padding: 14px 28px;
+  box-sizing: border-box;
+  padding: 14px max(24px, calc((100% - 1240px) / 2));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -387,11 +389,12 @@ body {
 
 /* MAIN LAYOUT */
 .main-content {
+  width: 100%;
   max-width: 1240px;
   margin: 0 auto;
   padding: 26px 24px 48px;
+  box-sizing: border-box;
 }
-
 .content-section {
   display: none;
 }
@@ -1074,5 +1077,24 @@ body {
 
   .live-telemetry-row {
     grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .topbar {
+    padding: 12px 16px;
+    gap: 10px;
+  }
+
+  .topbar-user-title strong {
+    font-size: 17px;
+  }
+
+  .nav-tab {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  .main-content {
+    padding: 20px 16px 36px;
   }
 }

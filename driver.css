@@ -150,7 +150,12 @@ body {
   border-color: #ea580c;
   box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.25);
 }
-
+.remember-row input {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: #ea580c;
+}
 .login-form-panel .login-error {
   min-height: 18px;
   color: #ffb4a9;
@@ -189,6 +194,7 @@ body {
   color: #ffb078;
   text-decoration: underline;
 }
+
 
 /* MOBILE LOGIN */
 @media (max-width: 700px) {
