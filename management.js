@@ -258,7 +258,20 @@
       return;
     }
 
-    const ordered = notices.slice().reverse();
+    const cutoff = Date.now() - 10 * 24 * 60 * 60 * 1000;
+    const ordered = notices
+      .filter((notice) => {
+        const stamp = Number(notice.timestamp) || Date.parse(notice.date || notice.createdAt || "");
+        return !Number.isFinite(stamp) || stamp >= cutoff;
+      })
+      .slice()
+      .sort((a, b) => (Number(b.timestamp) || Date.parse(b.date || b.createdAt || 0)) - (Number(a.timestamp) || Date.parse(a.date || a.createdAt || 0)));
+
+    if (!ordered.length) {
+      container.innerHTML = '<p class="muted">No recent alerts published.</p>';
+      return;
+    }
+
     const visible = showAllNotices ? ordered : ordered.slice(0, 1);
     const toggleBtn = ordered.length > 1
       ? `<button type="button" class="secondary-btn show-all-toggle-btn" data-toggle-mgmt-list="notices">${
@@ -494,7 +507,6 @@
     drivers.push(newDrv);
     selectedDriverId = newDrv.id;
 
-    // Reset and close Add Driver box
     $("#newDriverName").value = "";
     $("#newDriverPhone").value = "";
     $("#newDriverUsername").value = "";
@@ -611,7 +623,8 @@
       body,
       audience,
       routeId,
-      createdAt: new Date().toLocaleString()
+      createdAt: new Date().toISOString(),
+      timestamp: Date.now()
     });
 
     if (!saveNotices()) {
@@ -684,15 +697,24 @@
     $("#loginForm")?.reset();
   }
 
- async function restoreSession() {
-  localStorage.removeItem(KEYS.session);
-
-  setVisible($("#managementApp"), false);
-  setVisible($("#loginScreen"), true);
-}
+  async function restoreSession() {
+    localStorage.removeItem(KEYS.session);
+    setVisible($("#managementApp"), false);
+    setVisible($("#loginScreen"), true);
+  }
 
   function wireEvents() {
     $("#loginForm")?.addEventListener("submit", login);
+    $("#toggleManagerPassword")?.addEventListener("click", () => {
+      const input = $("#managerPassword");
+      const button = $("#toggleManagerPassword");
+      if (!input || !button) return;
+      const reveal = input.type === "password";
+      input.type = reveal ? "text" : "password";
+      button.textContent = reveal ? "🙈" : "👁";
+      button.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
+      button.setAttribute("aria-pressed", String(reveal));
+    });
     $("#logoutBtn")?.addEventListener("click", logout);
 
     $("#routeSelector")?.addEventListener("change", (event) => {
@@ -801,97 +823,3 @@
     }
   }
 })();
-function renderManagementMap(busesList, routesList, liveLocationsMap, mapInstance) {
-  if (!mapInstance) return;
-
-  var routeMap = new Map();
-  (routesList || []).forEach(function (r) {
-    if (r && r.id != null) routeMap.set(String(r.id), r);
-  });
-
-  // 1) Deduplicate buses so every bus is represented at most once (1 bus = 1 icon)
-  var uniqueBuses = new Map();
-
-  (busesList || []).forEach(function (bus) {
-    if (!bus) return;
-    var canonicalKey = window.normalizeBusId(bus.busNumber || bus.id);
-    if (!canonicalKey) return;
-
-    var assignedRoute =
-      (bus.assignedRouteId && routeMap.get(String(bus.assignedRouteId))) ||
-      (routesList || []).find(function (r) {
-        return String(r.assignedBusId || "") === String(bus.id || "");
-      }) ||
-      null;
-
-    var liveEntry =
-      (liveLocationsMap && liveLocationsMap[canonicalKey]) ||
-      (window.WIMBLiveSync && window.WIMBLiveSync.readBus(canonicalKey)) ||
-      null;
-
-    var isLive = Boolean(liveEntry && liveEntry.isActive);
-    var lat = isLive && Number.isFinite(Number(liveEntry.latitude))
-      ? Number(liveEntry.latitude)
-      : Number(bus.currentLat);
-    var lng = isLive && Number.isFinite(Number(liveEntry.longitude))
-      ? Number(liveEntry.longitude)
-      : Number(bus.currentLng);
-
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-
-    var routeDistanceKm = assignedRoute
-      ? (typeof window.calculateRouteDistanceKm === "function" && Array.isArray(assignedRoute.stops) && assignedRoute.stops.length >= 2
-          ? window.calculateRouteDistanceKm(assignedRoute.stops)
-          : (assignedRoute.totalDistanceKm || 0))
-      : 0;
-
-    uniqueBuses.set(canonicalKey, {
-      key: canonicalKey,
-      busId: canonicalKey,
-      label: bus.busNumber || canonicalKey,
-      latitude: lat,
-      longitude: lng,
-      isLive: isLive,
-      route: assignedRoute,
-      routeDistanceKm: routeDistanceKm,
-      infoHtml:
-        '<div style="font-family:Plus Jakarta Sans,Arial,sans-serif;font-size:12px;line-height:1.5;">' +
-        "<strong>" + String(bus.busNumber || canonicalKey) + "</strong><br>" +
-        "Route: " + (assignedRoute ? (assignedRoute.routeName || assignedRoute.routeCode) : "No Route Assigned") + "<br>" +
-        "Distance: " + (routeDistanceKm > 0 ? routeDistanceKm + " km" : "N/A") + "<br>" +
-        "Status: " + (isLive ? "Live Tracking" : (bus.status || "Offline")) +
-        "</div>"
-    });
-  });
-
-  // Also include any active live bus not already in busesList as a single icon
-  Object.keys(liveLocationsMap || {}).forEach(function (rawKey) {
-    var canonicalKey = window.normalizeBusId(rawKey);
-    var entry = liveLocationsMap[rawKey];
-    if (!canonicalKey || uniqueBuses.has(canonicalKey) || !entry) return;
-    if (!Number.isFinite(Number(entry.latitude)) || !Number.isFinite(Number(entry.longitude))) return;
-
-    uniqueBuses.set(canonicalKey, {
-      key: canonicalKey,
-      busId: canonicalKey,
-      label: canonicalKey,
-      latitude: Number(entry.latitude),
-      longitude: Number(entry.longitude),
-      isLive: Boolean(entry.isActive),
-      route: null,
-      routeDistanceKm: 0,
-      infoHtml:
-        '<div style="font-family:Plus Jakarta Sans,Arial,sans-serif;font-size:12px;line-height:1.5;">' +
-        "<strong>" + canonicalKey + "</strong><br>" +
-        "Route: No Route Assigned<br>" +
-        "Status: " + (entry.isActive ? "Live Tracking" : "Offline") +
-        "</div>"
-    });
-  });
-
-  // Render strictly 1 marker per unique bus
-  mapInstance.setBusMarkers(Array.from(uniqueBuses.values()), {
-    fitBounds: true,
-    singleZoom: 14
-  });
-}

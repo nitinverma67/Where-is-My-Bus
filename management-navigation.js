@@ -20,7 +20,7 @@
       detail: { pageId: selectedPage.id }
     }));
 
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "auto" });
   }
 
   window.showManagementPage = showPage;

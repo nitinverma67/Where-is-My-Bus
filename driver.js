@@ -2,6 +2,7 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
+  const PICKUP_TTL_MS = 6 * 60 * 60 * 1000;
 
   const DB_KEYS = {
     pickups: "wimb_demo_pickups_v2",
@@ -37,10 +38,11 @@
   let syncInFlight = false;
   let syncAgeTimer = null;
   let heartbeatTimer = null;
+  let pickupExpiryTimer = null;
 
   function readStorage(key, fallback = []) {
     try {
-      const value = JSON.parse(localStorage.getItem(key));
+      const value = JSON.parse(localStorage.getItem(key) || "null");
       return value ?? fallback;
     } catch {
       return fallback;
@@ -68,6 +70,33 @@
     return String(value || "").trim().toUpperCase().replace(/\s+/g, "-");
   }
 
+  function isPickupValid(pickup) {
+    if (typeof window.isWIMBPickupValid === "function") {
+      return window.isWIMBPickupValid(pickup);
+    }
+    if (!pickup) return false;
+    const ts = Number(pickup.timestamp) || Date.parse(pickup.updatedAt || "");
+    if (!Number.isFinite(ts) || ts <= 0) return false;
+    const now = Date.now();
+    if (now - ts >= PICKUP_TTL_MS || ts > now + 60000) return false;
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    return ts >= todayStart.getTime();
+  }
+
+  function formatPickupCountdown(pickup) {
+    if (!pickup) return "";
+    if (typeof window.getWIMBPickupRemainingMs === "function" && typeof window.formatPickupRemaining === "function") {
+      return window.formatPickupRemaining(window.getWIMBPickupRemainingMs(pickup));
+    }
+    const ts = Number(pickup.timestamp) || Date.parse(pickup.updatedAt || "");
+    const remMs = Math.max(0, PICKUP_TTL_MS - (Date.now() - ts));
+    const totalMins = Math.ceil(remMs / 60000);
+    const hrs = Math.floor(totalMins / 60);
+    const mins = totalMins % 60;
+    return hrs > 0 ? `${hrs}h ${mins}m` : `${Math.max(1, mins)}m`;
+  }
+
   function loadAppData() {
     const managementData = readStorage(DB_KEYS.management, null);
     if (typeof window.WIMBMergeDefaults === "function") {
@@ -91,7 +120,12 @@
 
   function getPickups() {
     const value = readStorage(DB_KEYS.pickups, []);
-    return Array.isArray(value) ? value : [];
+    const list = Array.isArray(value) ? value : [];
+    const valid = list.filter(isPickupValid);
+    if (valid.length !== list.length) {
+      writeStorage(DB_KEYS.pickups, valid);
+    }
+    return valid;
   }
 
   function getNotices() {
@@ -171,16 +205,24 @@
 
   function getMyDriverNotices() {
     if (!driverRoute || !currentUser) return [];
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
     return getNotices().filter((notice) => {
+      const noticeStamp = Number(notice.timestamp) || Date.parse(notice.date || notice.createdAt || "");
+      if (Number.isFinite(noticeStamp) && noticeStamp < todayStart.getTime()) return false;
       const sameRoute = String(notice.routeId ?? "") === getRouteId();
       const isDriverNotice = notice.source === "driver" || Boolean(notice.driverName);
       return sameRoute && isDriverNotice;
-    }).sort((a, b) => new Date(b.date || b.createdAt || 0) - new Date(a.date || a.createdAt || 0));
+    }).sort((a, b) => (Number(b.timestamp) || Date.parse(b.date || b.createdAt || 0)) - (Number(a.timestamp) || Date.parse(a.date || a.createdAt || 0)));
   }
 
   function getIncomingAlerts() {
     if (!driverRoute) return [];
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
     return getNotices().filter((notice) => {
+      const noticeStamp = Number(notice.timestamp) || Date.parse(notice.date || notice.createdAt || "");
+      if (Number.isFinite(noticeStamp) && noticeStamp < todayStart.getTime()) return false;
       const noticeRoute = String(notice.routeId ?? "all");
       const isForMyRoute = noticeRoute === "all" || noticeRoute === "" || noticeRoute === getRouteId();
       if (!isForMyRoute) return false;
@@ -196,7 +238,7 @@
         (!notice.driverName && notice.source !== "student" && (!notice.sender || /management|admin/i.test(notice.sender)));
       const isForDriver = audience === "both" || audience === "driver" || audience === "drivers";
       return isManagement && isForDriver;
-    }).sort((a, b) => new Date(b.date || b.createdAt || 0) - new Date(a.date || a.createdAt || 0));
+    }).sort((a, b) => (Number(b.timestamp) || Date.parse(b.date || b.createdAt || 0)) - (Number(a.timestamp) || Date.parse(a.date || a.createdAt || 0)));
   }
 
   function showLogin() {
@@ -229,13 +271,14 @@
       `;
       return;
     }
+
     const stops = getRouteStops(driverRoute);
-const computedKm = typeof window.calculateRouteDistanceKm === "function"
-  ? window.calculateRouteDistanceKm(stops)
-  : 0;
-const displayDistanceKm = computedKm > 0
-  ? computedKm
-  : (driverRoute.totalDistanceKm || "--");
+    const computedKm = typeof window.calculateRouteDistanceKm === "function"
+      ? window.calculateRouteDistanceKm(stops)
+      : 0;
+    const displayDistanceKm = computedKm > 0
+      ? computedKm
+      : (driverRoute.totalDistanceKm || "--");
 
     driverBus = driverBus || getBusForRoute(driverRoute);
     const busNumber = driverBus?.busNumber || "--";
@@ -272,7 +315,7 @@ const displayDistanceKm = computedKm > 0
       </div>
       <div class="route-info-item">
         <span>Total Distance</span>
-        <strong>${escapeHTML(driverRoute.totalDistanceKm || "--")} km</strong>
+        <strong>${escapeHTML(displayDistanceKm)} km</strong>
       </div>
       <div class="route-info-item">
         <span>Driver &amp; Contact</span>
@@ -303,7 +346,7 @@ const displayDistanceKm = computedKm > 0
 
     const container = $("driverPickups");
     if (!pickups.length) {
-      container.innerHTML = '<div class="empty-state">No student pickup points requested for this route yet.</div>';
+      container.innerHTML = '<div class="empty-state">No student pickup points requested today.</div>';
       return;
     }
 
@@ -322,7 +365,7 @@ const displayDistanceKm = computedKm > 0
             <div class="pickup-details">
               <strong>${escapeHTML(getPickupName(pickup))}</strong>
               <p>Student: ${escapeHTML(getPickupStudent(pickup))}</p>
-              <p>${Number(pickup.lat || 0).toFixed(5)}, ${Number(pickup.lng || 0).toFixed(5)}</p>
+              <p>${Number(pickup.lat || 0).toFixed(5)}, ${Number(pickup.lng || 0).toFixed(5)} · refreshes in ${escapeHTML(formatPickupCountdown(pickup))}</p>
             </div>
           </article>
         `).join("")}
@@ -417,10 +460,16 @@ const displayDistanceKm = computedKm > 0
 
     const stops = getRouteStops(driverRoute);
     driverMap.setRoute(stops, {
-      color: "#ea580c",
+      color: "#7c3aed",
       followRoads: true,
       fitBounds: !isTracking
     });
+    if (driverMap.setOffRouteGuide) {
+      driverMap.setOffRouteGuide(lastPositionPayload ? {
+        lat: lastPositionPayload.latitude,
+        lng: lastPositionPayload.longitude
+      } : null);
+    }
 
     const pickups = getMyPickups().map((p) => ({
       ...p,
@@ -443,6 +492,12 @@ const displayDistanceKm = computedKm > 0
       ? Math.round(Number(payload.speed) * 3.6) + " km/h"
       : "0 km/h";
 
+    if (driverMap.setOffRouteGuide) {
+      driverMap.setOffRouteGuide({
+        lat: payload.latitude,
+        lng: payload.longitude
+      });
+    }
     driverMap.setBusMarkers([{
       key: busLabel,
       busId: busLabel,
@@ -453,8 +508,7 @@ const displayDistanceKm = computedKm > 0
       infoHtml:
         '<div style="font-family:Plus Jakarta Sans,Arial,sans-serif;font-size:12px;line-height:1.5;">' +
         "<strong>" + escapeHTML(busLabel) + "</strong><br>" +
-        "Speed: " + escapeHTML(speedKmh) + "<br>" +
-        "Accuracy: ±" + Math.round(Number(payload.accuracy || 0)) + " m" +
+        "Speed: " + escapeHTML(speedKmh) +
         "</div>"
     }], {
       followFirst: isTracking && !focusZoom,
@@ -463,8 +517,7 @@ const displayDistanceKm = computedKm > 0
     });
   }
 
-  /* LIVE GPS TRACKING (MOBILE / LAPTOP DEVICE GPS FOR ASSIGNED BUS ONLY) */
-
+  /* LIVE GPS TRACKING */
   function setGpsUiState(mode, statusText, extraClass = "") {
     const pill = $("gpsStatePill");
     const toggleBtn = $("toggleTrackingBtn");
@@ -482,10 +535,11 @@ const displayDistanceKm = computedKm > 0
     }
 
     if (toggleBtn) {
-      toggleBtn.textContent = isTracking ? "Stop Live Tracking" : "Start Live Tracking";
+      toggleBtn.textContent = isTracking ? "Stop Sharing Location" : "Start My Live Location";
       toggleBtn.classList.toggle("is-stop", isTracking);
     }
 
+    if ($("gpsShareStatus")) $("gpsShareStatus").textContent = isTracking ? "Sharing live" : (mode === "error" ? "GPS unavailable" : "Not sharing");
     if (textEl && statusText) {
       textEl.textContent = statusText;
       textEl.className = "gps-status-text" + (extraClass ? " " + extraClass : "");
@@ -630,7 +684,7 @@ const displayDistanceKm = computedKm > 0
       stopLiveTracking(true);
       setGpsUiState(
         "error",
-        "Location permission denied. Allow location access in your browser/phone settings and tap Start Live Tracking again.",
+        "Location permission denied. Allow location access in your browser/phone settings and tap Start My Live Location again.",
         "error"
       );
       return;
@@ -754,7 +808,7 @@ const displayDistanceKm = computedKm > 0
     if (!silent) {
       setGpsUiState(
         "offline",
-        busIdToClose ? `Live tracking stopped for bus ${busIdToClose}.` : 'Press "Start Live Tracking" to share your mobile or laptop GPS location as the live bus location.'
+        busIdToClose ? `Live tracking stopped for bus ${busIdToClose}.` : 'Press "Start My Live Location" to share your device GPS.'
       );
     }
   }
@@ -853,6 +907,14 @@ const displayDistanceKm = computedKm > 0
       writeStorage(DB_KEYS.session, currentUser);
       $("loginError").textContent = "";
 
+      if (pickupExpiryTimer) clearInterval(pickupExpiryTimer);
+      pickupExpiryTimer = setInterval(() => {
+        if (currentUser) {
+          renderPickups();
+          renderDriverMap();
+        }
+      }, 30000);
+
       showApp();
       activateDriverPage("homeSection");
       renderDriver();
@@ -864,6 +926,10 @@ const displayDistanceKm = computedKm > 0
   async function logout() {
     const uname = currentUser?.username;
     await stopLiveTracking(true);
+    if (pickupExpiryTimer) {
+      clearInterval(pickupExpiryTimer);
+      pickupExpiryTimer = null;
+    }
     localStorage.removeItem(DB_KEYS.session);
     if (uname && window.WIMBSessionLock) {
       window.WIMBSessionLock.release("driver", uname);
@@ -882,7 +948,7 @@ const displayDistanceKm = computedKm > 0
     }
 
     if ($("liveBusBadge")) $("liveBusBadge").textContent = "--";
-    setGpsUiState("offline", 'Press "Start Live Tracking" to share your mobile or laptop GPS location as the live bus location.');
+    setGpsUiState("offline", 'Press "Start My Live Location" to share your device GPS.');
     updateTelemetryUi(null, 0);
     if ($("gpsCoords")) $("gpsCoords").textContent = "--";
     if ($("gpsAccuracy")) $("gpsAccuracy").textContent = "--";
@@ -893,14 +959,12 @@ const displayDistanceKm = computedKm > 0
   }
 
   async function restoreSession() {
-  localStorage.removeItem(DB_KEYS.session);
-
-  currentUser = null;
-  driverRoute = null;
-  driverBus = null;
-
-  showLogin();
-}
+    localStorage.removeItem(DB_KEYS.session);
+    currentUser = null;
+    driverRoute = null;
+    driverBus = null;
+    showLogin();
+  }
 
   function activateDriverPage(sectionId) {
     const sections = ["homeSection", "manageSection"].map((id) => $(id)).filter(Boolean);

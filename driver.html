@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  
-  <title>Driver Portal</title>
+
+  <title>Driver Portal — Where Is My Bus?</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,81 +14,74 @@
 </head>
 <body class="portal-driver">
 
- 
-<!-- LOGIN SCREEN -->
-<section class="login-screen" id="loginScreen">
+  <!-- LOGIN SCREEN -->
+  <section class="login-screen" id="loginScreen">
+    <div class="login-card">
 
-  <div class="login-card">
+      <!-- LEFT SIDE -->
+      <div class="login-welcome">
+        <h1>Welcome<br>Back</h1>
+        <p>
+          Welcome to the Driver Portal. Sign in to manage your
+          assigned route, share your live bus location and
+          view student pickup requests.
+        </p>
+      </div>
 
-    <!-- LEFT SIDE -->
-    <div class="login-welcome">
-      <h1>Welcome<br>Back </h1>
-      <p>
-        Welcome to the Driver Portal. Sign in to manage your
-        assigned route, share your live bus location and
-        view student pickup requests.
-      </p>
-    </div>
+      <!-- RIGHT SIDE -->
+      <div class="login-form-panel">
+        <h2>Login</h2>
 
-    <!-- RIGHT SIDE -->
-    <div class="login-form-panel">
+        <form id="loginForm">
+          <label class="login-field" for="username">
+            Route Username
+            <input
+              type="text"
+              id="username"
+              placeholder="Enter route username"
+              autocomplete="username"
+              required
+            >
+          </label>
 
-      <h2>Login</h2>
+          <label class="login-field" for="password">
+            Password
+            <input
+              type="password"
+              id="password"
+              placeholder="Enter password"
+              autocomplete="current-password"
+              required
+            >
+          </label>
 
-      <form id="loginForm">
+          <div class="remember-row">
+            <label>
+              <input type="checkbox" id="driverRememberMe">
+              Remember me
+            </label>
+          </div>
 
-        <label class="login-field" for="username">
-          Route Username
-          <input
-            type="text"
-            id="username"
-            placeholder="Enter route username"
-            autocomplete="username"
-            required
+          <p class="login-error" id="loginError" role="alert"></p>
+
+          <button
+            type="submit"
+            class="primary-btn login-btn"
+            id="loginSubmitBtn"
           >
-        </label>
+            Login
+          </button>
 
-        <label class="login-field" for="password">
-          Password
-          <input
-            type="password"
-            id="password"
-            placeholder="Enter password"
-            autocomplete="current-password"
-            required
-          >
-        </label>
-        <div class="remember-row">
-    <label>
-        <input type="checkbox" id="driverRememberMe">
-        Remember me
-    </label>
-</div>
-
-        <p class="login-error" id="loginError" role="alert"></p>
-
-        <button
-          type="submit"
-          class="primary-btn login-btn"
-          id="loginSubmitBtn"
-        >
-          Login
-        </button>
-        
-
-        <div class="login-back-row">
-          <a href="index.html" class="back-portal-link">
-            ← Back to portals
-          </a>
-        </div>
-
-      </form>
+          <div class="login-back-row">
+            <a href="index.html" class="back-portal-link">
+              ← Back to portals
+            </a>
+          </div>
+        </form>
+      </div>
 
     </div>
-
-  </div>
-</section>
-
+  </section>
 
   <!-- APP SCREEN -->
   <div class="app-screen" id="appScreen" style="display:none;">
@@ -127,24 +120,17 @@
                 <span>Assigned Bus</span>
                 <strong id="liveBusBadge">--</strong>
               </div>
-              <div class="gps-btn-group">
-                <button type="button" class="primary-btn gps-toggle-btn" id="toggleTrackingBtn">
-                  Start Live Tracking
-                </button>
-              </div>
-            </div>
-
-           
-
-            <div class="gps-telemetry-grid">
-              <div class="gps-metric"><span>Coordinates</span><strong id="gpsCoords">--</strong></div>
-              <div class="gps-metric"><span>GPS Accuracy</span><strong id="gpsAccuracy">--</strong></div>
-              <div class="gps-metric"><span>Speed</span><strong id="gpsSpeed">--</strong></div>
-              <div class="gps-metric"><span>Last Sync</span><strong id="gpsLastSync">Not started</strong></div>
+              <p class="gps-status-text" id="gpsStatusText">Press "Start My Live Location" to share your device GPS.</p>
             </div>
           </div>
 
           <div id="driverMap" class="driver-map"></div>
+          <div class="gps-telemetry-grid gps-telemetry-below-map">
+            <div class="gps-metric"><span>Speed</span><strong id="gpsSpeed">--</strong></div>
+            <div class="gps-metric"><span>Last Update</span><strong id="gpsLastSync">Not started</strong></div>
+            <div class="gps-metric"><span>Live Location</span><strong id="gpsShareStatus">Not sharing</strong></div>
+            <button type="button" class="primary-btn gps-toggle-btn" id="toggleTrackingBtn">Start My Live Location</button>
+          </div>
         </section>
 
         <!-- PICKUP REQUESTS & ALERTS ON HOME -->
@@ -153,7 +139,6 @@
             <div class="section-heading">
               <div>
                 <h2>Student Pickup Requests &amp; Points</h2>
-                
               </div>
               <span class="count-pill" id="pickupCountLabel">0 Pickups</span>
             </div>
@@ -166,7 +151,6 @@
             <div class="section-heading">
               <div>
                 <h2>Alerts &amp; Messages</h2>
-               
               </div>
             </div>
             <div id="driverManagementNotices">
@@ -177,7 +161,6 @@
 
       </section>
 
-
       <!-- MANAGE TAB: READ-ONLY BUS & ROUTE INFO + SEND ALERT + LOGOUT -->
       <section id="manageSection" class="content-section">
 
@@ -186,7 +169,6 @@
           <div class="section-heading">
             <div>
               <h2>Assigned Bus &amp; Route Info</h2>
-             
             </div>
             <span class="count-pill">Read-only</span>
           </div>
@@ -207,7 +189,7 @@
             <article class="stat-card">
               <span>Student Pickups</span>
               <h2 id="pickupCount">0</h2>
-              <small>On your assigned route</small>
+              <small>Active today (6h refresh)</small>
             </article>
 
             <article class="stat-card">
@@ -220,10 +202,7 @@
           <div class="route-info-grid" id="driverRouteInfo">
             <div class="route-info-item"><span>Starting Point</span><strong>--</strong></div>
             <div class="route-info-item"><span>Destination</span><strong>--</strong></div>
-            <div class="route-info-item">
-  <span>Total Distance</span>
-  <strong>${escapeHTML(displayDistanceKm)} km</strong>
-</div>
+            <div class="route-info-item"><span>Total Distance</span><strong>--</strong></div>
             <div class="route-info-item"><span>Driver &amp; Contact</span><strong>--</strong></div>
           </div>
         </section>
@@ -233,7 +212,6 @@
           <div class="section-heading">
             <div>
               <h2>Send Alert Message to Students</h2>
-              
             </div>
           </div>
 
@@ -263,7 +241,6 @@
         <section class="content-card logout-card">
           <div>
             <h2>Session</h2>
-            
           </div>
           <button class="danger-outline-btn" id="logoutBtn" type="button">Log out</button>
         </section>

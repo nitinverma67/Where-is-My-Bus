@@ -26,11 +26,17 @@
     }
   }
 
-  function normalizeRemoteValue(val) {
+  function normalizeRemoteValue(val, key) {
     if (Array.isArray(val)) {
-      return val.filter(function (item) {
+      var filtered = val.filter(function (item) {
         return item !== null && item !== undefined;
       });
+      if (key === "wimb_demo_pickups_v2" && typeof window.isWIMBPickupValid === "function") {
+        filtered = filtered.filter(function (item) {
+          return window.isWIMBPickupValid(item);
+        });
+      }
+      return filtered;
     }
     return val;
   }
@@ -45,14 +51,14 @@
         var raw = snapshot.val();
         if (raw === null || raw === undefined) return;
 
-        var remote = normalizeRemoteValue(raw);
+        var remote = normalizeRemoteValue(raw, key);
         var remoteText = JSON.stringify(remote);
         var local = localStorage.getItem(key);
 
         var normalizedLocalText = "";
         if (local !== null) {
           try {
-            normalizedLocalText = JSON.stringify(normalizeRemoteValue(JSON.parse(local)));
+            normalizedLocalText = JSON.stringify(normalizeRemoteValue(JSON.parse(local), key));
           } catch (_) {
             normalizedLocalText = local;
           }
@@ -83,7 +89,7 @@
     if (applyingRemote || !Object.prototype.hasOwnProperty.call(keyPaths, key)) return;
 
     var parsed = parse(strVal);
-    var normalized = normalizeRemoteValue(parsed);
+    var normalized = normalizeRemoteValue(parsed, key);
     var serialized = JSON.stringify(normalized);
 
     if (lastSyncedJson[key] === serialized) return;
@@ -117,7 +123,7 @@
         var ref = refs[key] || window.database.ref(path);
         return ref.once("value").then(function (snapshot) {
           if (snapshot.exists()) return;
-          var normalized = normalizeRemoteValue(value);
+          var normalized = normalizeRemoteValue(value, key);
           lastSyncedJson[key] = JSON.stringify(normalized);
           return ref.set(normalized);
         });

@@ -793,4 +793,3 @@ window.WIMBMergeDefaults = function (saved) {
 
   return copy;
 };
-

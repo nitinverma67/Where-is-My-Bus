@@ -4,6 +4,7 @@
   const $ = (selector) => document.querySelector(selector);
   const PORTAL_ROLE = "student";
   const STALE_THRESHOLD_MS = 60000;
+  const PICKUP_TTL_MS = 6 * 60 * 60 * 1000;
 
   const DB_KEYS = {
     pickups: "wimb_demo_pickups_v2",
@@ -23,6 +24,7 @@
 
   let studentMap = null;
   let draftPoint = null;
+  let pickupPlacementEnabled = false;
 
   // Toggle states
   let isMoreOpen = false;
@@ -37,6 +39,7 @@
   let liveLocationHandler = null;
   let latestBusRecord = null;
   let staleCheckTimer = null;
+  let pickupExpiryTimer = null;
 
   // Student live GPS & purple route state
   let studentLivePoint = null;
@@ -83,6 +86,53 @@
     if (element) {
       element.classList.toggle("hidden", !visible);
     }
+  }
+
+  /* 6-hour & same-day pickup validity */
+  function isPickupValid(pickup) {
+    if (typeof window.isWIMBPickupValid === "function") {
+      return window.isWIMBPickupValid(pickup);
+    }
+    if (!pickup) return false;
+    const ts = Number(pickup.timestamp) || Date.parse(pickup.updatedAt || "");
+    if (!Number.isFinite(ts) || ts <= 0) return false;
+    const now = Date.now();
+    if (now - ts >= PICKUP_TTL_MS || ts > now + 60000) return false;
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    return ts >= todayStart.getTime();
+  }
+
+  function getActivePickups() {
+    const raw = read(DB_KEYS.pickups, []);
+    const list = Array.isArray(raw) ? raw : [];
+    const valid = list.filter(isPickupValid);
+    if (valid.length !== list.length) {
+      write(DB_KEYS.pickups, valid);
+    }
+    return valid;
+  }
+
+  function getSavedPickupForRoute(routeId = selectedRouteId) {
+    if (!currentUser || !routeId) return null;
+    return getActivePickups().find((pickup) =>
+      String(pickup.studentUsername || "").toLowerCase() === String(currentUser.username || "").toLowerCase() &&
+      String(pickup.routeId) === String(routeId)
+    ) || null;
+  }
+
+  function formatPickupCountdown(pickup) {
+    if (!pickup) return "";
+    const remaining = typeof window.getWIMBPickupRemainingMs === "function"
+      ? window.getWIMBPickupRemainingMs(pickup)
+      : Math.max(0, PICKUP_TTL_MS - (Date.now() - (Number(pickup.timestamp) || Date.parse(pickup.updatedAt || ""))));
+    if (typeof window.formatPickupRemaining === "function") {
+      return window.formatPickupRemaining(remaining);
+    }
+    const mins = Math.max(1, Math.ceil(remaining / 60000));
+    const hrs = Math.floor(mins / 60);
+    const rem = mins % 60;
+    return hrs > 0 ? `${hrs}h ${rem}m` : `${rem}m`;
   }
 
   function refreshAppData() {
@@ -228,7 +278,7 @@
       box.innerHTML = `
         <div>
           <h3>No Current Route Selected</h3>
-          <p>Use Quick Select, search an intermediate stop below, or click Show All Routes.</p>
+          <p>Use Choose Route, search a bus/stop below, or click Show All Routes.</p>
         </div>
       `;
       return;
@@ -276,7 +326,6 @@
       toggleBtn.classList.toggle("is-open", isAllRoutesShown);
     }
 
-    // Only show routes list when the user is searching an intermediate stop OR clicked "Show All Routes"
     if (!q && !isAllRoutesShown) {
       container.classList.add("hidden");
       container.innerHTML = "";
@@ -287,7 +336,7 @@
     const matchingRoutes = searchRoutes(q);
     if (!matchingRoutes.length) {
       container.innerHTML =
-        '<p class="empty">No matching bus routes found for that intermediate stop. Try another stop name.</p>';
+        '<p class="empty">No matching bus routes found. Try another stop name or bus number.</p>';
       return;
     }
 
@@ -307,7 +356,7 @@
           <p><strong>${esc(getRouteDisplayName(route))}</strong></p>
           <p>Bus: ${esc(bus?.busNumber || "Not assigned")}</p>
           <p>Timings: ${esc(route.scheduledStartTime || "--")} – ${esc(route.scheduledArrivalTime || "--")}</p>
-          ${matchingStops.length ? `<span class="stop-match-badge">Intermediate stop: ${esc(matchingStops.map((s) => s.name || s.stopName).join(", "))}</span>` : ""}
+          ${matchingStops.length ? `<span class="stop-match-badge">Stop: ${esc(matchingStops.map((s) => s.name || s.stopName).join(", "))}</span>` : ""}
           <button type="button" data-route-id="${esc(route.id)}">
             ${selected ? "Current Route" : "Select Route"}
           </button>
@@ -339,8 +388,14 @@
     const route = routeById(routeId);
     if (!route) return;
 
+    const routeChanged = String(selectedRouteId) !== String(route.id);
     selectedRouteId = route.id;
     if ($("#studentRouteSelect")) $("#studentRouteSelect").value = route.id;
+
+    if (routeChanged) {
+      pickupPlacementEnabled = false;
+      draftPoint = null;
+    }
 
     if (persistRoute && currentUser) {
       currentUser.routeId = route.id;
@@ -353,12 +408,10 @@
     const driverPhone = getDriverPhone(route);
     const stops = getRouteStops(route);
 
-    // Compact Home Current Route: ONLY Route Name visible initially
     if ($("#currentRouteNameDisplay")) {
       $("#currentRouteNameDisplay").textContent = getRouteDisplayName(route);
     }
 
-    // Expanded More Box
     if ($("#routeMoreDetails")) {
       $("#routeMoreDetails").innerHTML = `
         <div class="detail-item">
@@ -392,7 +445,6 @@
       `;
     }
 
-    // Expanded Stops Box
     if ($("#routeStopsHeading")) {
       $("#routeStopsHeading").textContent = `Stops Between Route (${stops.length})`;
     }
@@ -433,8 +485,11 @@
     if (!container) return;
     const routeId = selectedRouteId;
 
+    const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
     const announcements = read(DB_KEYS.notices, [])
       .filter((notice) => {
+        const stamp = (Number(notice.timestamp) || Date.parse(notice.date || notice.createdAt || ""));
+        if (Number.isFinite(stamp) && stamp < todayStart.getTime()) return false;
         if (notice.source === "student" || notice.source === "driver") return false;
         const audience = String(notice.audience || "both").toLowerCase();
         const audienceMatches = ["both", "student", "students", "all", "everyone"].includes(audience);
@@ -447,7 +502,7 @@
         return isManagement && audienceMatches && routeMatches;
       })
       .slice()
-      .reverse();
+      .sort((a, b) => (Number(b.timestamp) || Date.parse(b.date || b.createdAt || 0)) - (Number(a.timestamp) || Date.parse(a.date || a.createdAt || 0)));
 
     if (!announcements.length) {
       container.innerHTML = '<p class="empty">No management alerts right now.</p>';
@@ -484,13 +539,16 @@
       return;
     }
 
+    const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
     const notices = read(DB_KEYS.notices, [])
-      .filter((notice) =>
-        (notice.source === "driver" || Boolean(notice.driverName)) &&
-        String(notice.routeId) === String(selectedRouteId)
-      )
+      .filter((notice) => {
+        const stamp = (Number(notice.timestamp) || Date.parse(notice.date || notice.createdAt || ""));
+        if (Number.isFinite(stamp) && stamp < todayStart.getTime()) return false;
+        return (notice.source === "driver" || Boolean(notice.driverName)) &&
+          String(notice.routeId) === String(selectedRouteId);
+      })
       .slice()
-      .reverse();
+      .sort((a, b) => (Number(b.timestamp) || Date.parse(b.date || b.createdAt || 0)) - (Number(a.timestamp) || Date.parse(a.date || a.createdAt || 0)));
 
     if (!notices.length) {
       container.innerHTML = '<p class="empty">No driver alerts for this route yet.</p>';
@@ -519,7 +577,6 @@
   }
 
   /* SEND MESSAGE TO DRIVER */
-
   function handleSendMessageToDriver(event) {
     event.preventDefault();
     if (!currentUser || !selectedRouteId) {
@@ -558,7 +615,6 @@
   }
 
   /* LIVE BUS TRACKER */
-
   function setTrackerStatus(mode, pillLabel, messageText) {
     const pill = $("#liveBusPill");
     const msg = $("#liveBusMessage");
@@ -571,12 +627,10 @@
 
   function updateTrackerTelemetry(record, ageMs) {
     const ageEl = $("#liveBusAge");
-    const accEl = $("#liveBusAccuracy");
     const spdEl = $("#liveBusSpeed");
 
     if (!record) {
       if (ageEl) ageEl.textContent = "--";
-      if (accEl) accEl.textContent = "--";
       if (spdEl) spdEl.textContent = "--";
       return;
     }
@@ -585,11 +639,6 @@
       ageEl.textContent = typeof window.formatRelativeAge === "function"
         ? window.formatRelativeAge(record.updatedAt)
         : Math.max(0, Math.round(ageMs / 1000)) + "s ago";
-    }
-    if (accEl) {
-      accEl.textContent = Number.isFinite(Number(record.accuracy))
-        ? "±" + Math.round(Number(record.accuracy)) + " m"
-        : "--";
     }
     if (spdEl) {
       const sp = Number(record.speed);
@@ -676,7 +725,6 @@
 
     updateTrackerTelemetry({ ...record, updatedAt }, ageMs);
 
-    const followBus = Boolean($("#followBusToggle")?.checked) && !studentLivePoint;
     const speedKmh = Number.isFinite(Number(record.speed))
       ? Math.round(Number(record.speed) * 3.6) + " km/h"
       : "0 km/h";
@@ -695,7 +743,7 @@
           "Status: " + (isFresh ? "Live" : activeFlag ? "Stale" : "Offline") + "<br>" +
           "Speed: " + esc(speedKmh) +
           "</div>"
-      }], { followFirst: followBus });
+      }], { followFirst: false });
     }
 
     refreshPurpleBusStudentRoute();
@@ -784,7 +832,7 @@
 
     box.classList.remove("hidden");
     box.innerHTML =
-      '<span style="font-size:11px;font-weight:700;color:#57534e;">Active live buses:</span>' +
+      '<span style="font-size:11px;font-weight:700;color:#d6d3d1;">Active live buses:</span>' +
       active.map(({ id, rec }) => {
         const isSelected = id === trackedBusId;
         const age = window.formatRelativeAge ? window.formatRelativeAge(rec.updatedAt) : "";
@@ -841,12 +889,11 @@
   }
 
   /* STUDENT LIVE MOBILE GPS */
-
   function updateStudentGpsUi(statusText, active) {
     const btn = $("#toggleStudentGpsBtn");
     const statusEl = $("#studentGpsStatus");
     if (btn) {
-      btn.textContent = active ? "📍 My GPS Active" : "📍 Share My Location";
+      btn.textContent = active ? "🎓 Location Sharing On" : "Start My Live Location";
       btn.classList.toggle("is-active", active);
     }
     if (statusEl && statusText) statusEl.textContent = statusText;
@@ -863,6 +910,7 @@
 
     updateStudentGpsUi("Active (±" + Math.round(studentLivePoint.accuracy) + " m)", true);
     studentMap?.setStudentLocationMarker(studentLivePoint);
+    if (studentMap?.setOffRouteGuide) studentMap.setOffRouteGuide(studentLivePoint);
     refreshPurpleBusStudentRoute();
   }
 
@@ -918,8 +966,7 @@
     else startStudentGps();
   }
 
-  /* SINGLE UNIFIED MAP: LIVE BUS + PICKUP SNAPPING */
-
+  /* SINGLE UNIFIED MAP: ROUTE VIEW + OPT-IN PICKUP REQUEST (6H + SAME-DAY) */
   function initMaps() {
     if (!window.WIMBMap) return;
 
@@ -930,11 +977,9 @@
       });
 
       studentMap.onClick((point) => {
+        if (!pickupPlacementEnabled) return;
         if (!selectedRouteId) {
-          if ($("#pickupMessage")) {
-            $("#pickupMessage").textContent = "Select a route in Manage first.";
-            $("#pickupMessage").className = "form-message error";
-          }
+          showPickupFeedback("Select a route in Manage first.", "error");
           return;
         }
         setDraftPoint(point, false);
@@ -957,36 +1002,100 @@
       return;
     }
     studentMap.setRoute(getRouteStops(route), {
-      color: "#ea580c",
+      color: "#7c3aed",
       followRoads: true,
       fitBounds: true
     });
+    if (studentMap.setOffRouteGuide) studentMap.setOffRouteGuide(studentLivePoint);
+  }
+
+  function showPickupFeedback(message, type = "") {
+    const el = $("#pickupMessage");
+    if (!el) return;
+    if (!message) {
+      el.textContent = "";
+      el.className = "form-message hidden";
+      return;
+    }
+    el.textContent = message;
+    el.className = "form-message" + (type ? " " + type : "");
+  }
+
+  function syncPickupUi() {
+    const saved = getSavedPickupForRoute();
+    const addBtn = $("#addPickupPointBtn");
+    const savedBadge = $("#pickupSavedBadge");
+    const savedActions = $("#pickupSavedActions");
+    const editControls = $("#pickupEditControls");
+    const myPickupEl = $("#myPickup");
+    const resetPinBtn = $("#resetPinBtn");
+    const hintText = $("#pickupHintText");
+
+    if (pickupPlacementEnabled) {
+      addBtn?.classList.add("hidden");
+      savedBadge?.classList.add("hidden");
+      savedActions?.classList.add("hidden");
+      editControls?.classList.remove("hidden");
+      if (hintText) {
+        hintText.textContent = draftPoint
+          ? "Pin placed. Drag to adjust or click Save Pickup Point."
+          : "Tap along your route on the map to place your pickup point.";
+      }
+      if (resetPinBtn) {
+        resetPinBtn.textContent = draftPoint ? "Reset Pin" : "Pin on Route";
+      }
+      return;
+    }
+
+    editControls?.classList.add("hidden");
+
+    if (saved) {
+      addBtn?.classList.add("hidden");
+      savedBadge?.classList.remove("hidden");
+      savedActions?.classList.remove("hidden");
+      if (myPickupEl) {
+        myPickupEl.textContent = `Pickup Point Active · refreshes in ${formatPickupCountdown(saved)}`;
+      }
+    } else {
+      addBtn?.classList.remove("hidden");
+      savedBadge?.classList.add("hidden");
+      savedActions?.classList.add("hidden");
+    }
   }
 
   function loadPickupForSelectedRoute() {
     if (!selectedRouteId || !currentUser) return;
-    const route = routeById(selectedRouteId);
-    if (!getRoutePath(route).length) return;
+    const saved = getSavedPickupForRoute(selectedRouteId);
 
-    const existing = read(DB_KEYS.pickups, []).find((pickup) =>
-      pickup.studentUsername === currentUser.username &&
-      String(pickup.routeId) === String(selectedRouteId)
-    );
-
-    if (existing) {
-      draftPoint = [Number(existing.lat), Number(existing.lng)];
-      if ($("#myPickup")) {
-        $("#myPickup").textContent =
-          `Saved pickup pin: ${Number(existing.lat).toFixed(5)}, ${Number(existing.lng).toFixed(5)}`;
+    if (pickupPlacementEnabled) {
+      if (saved && !draftPoint) {
+        draftPoint = [Number(saved.lat), Number(saved.lng)];
       }
-      setDraftPoint({ lat: draftPoint[0], lng: draftPoint[1] }, false);
-    } else {
-      draftPoint = null;
-      studentMap?.setDraftMarker(null);
-      if ($("#myPickup")) {
-        $("#myPickup").textContent = "Click along your route on the map above to place your pickup pin.";
+      studentMap?.setPickups([]);
+      if (draftPoint) {
+        setDraftPoint({ lat: draftPoint[0], lng: draftPoint[1] }, false);
+      } else {
+        studentMap?.setDraftMarker(null);
       }
+      syncPickupUi();
+      return;
     }
+
+    // Normal route view mode: never show a draggable pre-pickup draft pin
+    draftPoint = null;
+    studentMap?.setDraftMarker(null);
+
+    if (saved) {
+      studentMap?.setPickups([{
+        ...saved,
+        label: "Your Pickup Point",
+        studentName: currentUser.name || currentUser.username
+      }]);
+    } else {
+      studentMap?.setPickups([]);
+    }
+
+    syncPickupUi();
   }
 
   function nearestOnSegment(point, a, b) {
@@ -1046,19 +1155,42 @@
       snapFn: snapToRoute,
       onChange: (nextPoint) => {
         draftPoint = [nextPoint.lat, nextPoint.lng];
-        if ($("#pickupMessage")) {
-          $("#pickupMessage").textContent =
-            `Pin moved to ${nextPoint.lat.toFixed(5)}, ${nextPoint.lng.toFixed(5)}. Click Save Pickup Point to confirm.`;
-          $("#pickupMessage").className = "form-message";
-        }
+        showPickupFeedback("Pin adjusted. Click Save Pickup Point to confirm.");
+        syncPickupUi();
       }
     });
 
-    if ($("#pickupMessage")) {
-      $("#pickupMessage").textContent =
-        `Pin placed at ${snapped.lat.toFixed(5)}, ${snapped.lng.toFixed(5)}. Click Save Pickup Point to submit.`;
-      $("#pickupMessage").className = "form-message";
+    showPickupFeedback("Pin placed on route. Drag if needed, then click Save Pickup Point.");
+    syncPickupUi();
+  }
+
+  function enterAddOrEditPickupMode() {
+    if (!selectedRouteId || !routeById(selectedRouteId)) {
+      showPickupFeedback("Select a route in Manage first.", "error");
+      return;
     }
+    const existing = getSavedPickupForRoute(selectedRouteId);
+    pickupPlacementEnabled = true;
+    studentMap?.setPickups([]);
+
+    if (existing) {
+      draftPoint = [Number(existing.lat), Number(existing.lng)];
+      setDraftPoint({ lat: draftPoint[0], lng: draftPoint[1] }, true);
+      showPickupFeedback("Move the pin on the map and click Save Pickup Point.");
+    } else {
+      draftPoint = null;
+      studentMap?.setDraftMarker(null);
+      showPickupFeedback("Tap anywhere on your route on the map to place your pickup point.");
+    }
+    syncPickupUi();
+  }
+
+  function cancelPickupMode() {
+    pickupPlacementEnabled = false;
+    draftPoint = null;
+    studentMap?.setDraftMarker(null);
+    showPickupFeedback("");
+    loadPickupForSelectedRoute();
   }
 
   function resetPickupPin() {
@@ -1073,26 +1205,21 @@
     if (!currentUser || currentUser.role !== "student") return;
 
     if (!selectedRouteId || !routeById(selectedRouteId)) {
-      if ($("#pickupMessage")) {
-        $("#pickupMessage").textContent = "Select a route first.";
-        $("#pickupMessage").className = "form-message error";
-      }
+      showPickupFeedback("Select a route first.", "error");
       return;
     }
     if (!draftPoint) {
-      if ($("#pickupMessage")) {
-        $("#pickupMessage").textContent = "Click the map to place a pickup pin first.";
-        $("#pickupMessage").className = "form-message error";
-      }
+      showPickupFeedback("Tap on the route on the map to place your pickup point first.", "error");
       return;
     }
 
-    const pickups = read(DB_KEYS.pickups, []);
+    const pickups = getActivePickups();
     const existingIndex = pickups.findIndex((p) =>
-      p.studentUsername === currentUser.username &&
+      String(p.studentUsername || "").toLowerCase() === String(currentUser.username || "").toLowerCase() &&
       String(p.routeId) === String(selectedRouteId)
     );
 
+    const now = Date.now();
     const pickup = {
       id: `${currentUser.username}-${selectedRouteId}`,
       studentUsername: currentUser.username,
@@ -1102,25 +1229,42 @@
       landmark: "",
       lat: draftPoint[0],
       lng: draftPoint[1],
-      updatedAt: new Date().toLocaleString()
+      updatedAt: new Date(now).toISOString(),
+      timestamp: now
     };
 
     if (existingIndex >= 0) pickups[existingIndex] = pickup;
     else pickups.push(pickup);
 
     write(DB_KEYS.pickups, pickups);
+    window.dispatchEvent(new CustomEvent("wimb:data-updated", { detail: { key: DB_KEYS.pickups } }));
 
-    if ($("#pickupMessage")) {
-      $("#pickupMessage").textContent = "Pickup point saved and synced with your driver.";
-      $("#pickupMessage").className = "form-message success";
-    }
-    if ($("#myPickup")) {
-      $("#myPickup").textContent = `Saved pickup pin: ${pickup.lat.toFixed(5)}, ${pickup.lng.toFixed(5)}`;
-    }
+    pickupPlacementEnabled = false;
+    draftPoint = null;
+    studentMap?.setDraftMarker(null);
+    loadPickupForSelectedRoute();
+    showPickupFeedback("Pickup point saved! Valid for 6 hours (today only).", "success");
+  }
+
+  function deletePickup() {
+    if (!currentUser || !selectedRouteId) return;
+    const pickups = getActivePickups().filter((p) => !(
+      String(p.studentUsername || "").toLowerCase() === String(currentUser.username || "").toLowerCase() &&
+      String(p.routeId) === String(selectedRouteId)
+    ));
+
+    write(DB_KEYS.pickups, pickups);
+    window.dispatchEvent(new CustomEvent("wimb:data-updated", { detail: { key: DB_KEYS.pickups } }));
+
+    pickupPlacementEnabled = false;
+    draftPoint = null;
+    studentMap?.setDraftMarker(null);
+    studentMap?.setPickups([]);
+    syncPickupUi();
+    showPickupFeedback("Pickup point deleted.", "success");
   }
 
   /* UPDATE PASSWORD (STUDENT ONLY - COLLAPSIBLE) */
-
   function handlePasswordUpdate(event) {
     event.preventDefault();
     if (!currentUser) return;
@@ -1170,7 +1314,6 @@
   }
 
   /* LOGIN / LOGOUT WITH SINGLE-ACTIVE-SESSION LOCK */
-
   async function login(event) {
     event.preventDefault();
 
@@ -1210,6 +1353,10 @@
     const uname = currentUser?.username;
     detachLiveBusListener();
     stopStudentGps();
+    if (pickupExpiryTimer) {
+      clearInterval(pickupExpiryTimer);
+      pickupExpiryTimer = null;
+    }
     trackedBusId = "";
     latestBusRecord = null;
     currentUser = null;
@@ -1229,6 +1376,7 @@
     studentMap?.destroy();
     studentMap = null;
     draftPoint = null;
+    pickupPlacementEnabled = false;
     selectedRouteId = null;
   }
 
@@ -1236,18 +1384,17 @@
     if (!currentUser) return;
 
     refreshAppData();
+    getActivePickups(); // Prune any expired / previous-day pickups immediately on open
     isMoreOpen = false;
     isStopsOpen = false;
     isAllRoutesShown = false;
+    pickupPlacementEnabled = false;
 
     show($("#loginScreen"), false);
     show($("#appScreen"), true);
 
-    // Header shows ONLY the student's username
     if ($("#userName")) $("#userName").textContent = currentUser.username;
-    if ($("#manageUsername")) $("#manageUsername").textContent = currentUser.username;
 
-    // Reset collapsed boxes
     $("#studentPasswordForm")?.classList.add("hidden");
     $("#togglePasswordBtn")?.classList.remove("is-open");
     $("#messageDriverForm")?.classList.add("hidden");
@@ -1277,13 +1424,19 @@
 
     startFleetDiscovery();
 
+    if (pickupExpiryTimer) clearInterval(pickupExpiryTimer);
+    pickupExpiryTimer = setInterval(() => {
+      if (currentUser?.role === PORTAL_ROLE && selectedRouteId) {
+        loadPickupForSelectedRoute();
+      }
+    }, 30000);
+
     setTimeout(() => {
       initMaps();
     }, 120);
   }
 
   /* 2-OPTION TOP NAVIGATION: HOME | MANAGE */
-
   function setupNavigation() {
     const tabs = [...document.querySelectorAll(".nav-tab[data-section]")];
     const sections = ["homeSection", "manageSection"]
@@ -1324,7 +1477,6 @@
   }
 
   /* EVENT LISTENERS */
-
   $("#loginForm")?.addEventListener("submit", login);
   $("#logoutBtn")?.addEventListener("click", logout);
   $("#studentPasswordForm")?.addEventListener("submit", handlePasswordUpdate);
@@ -1425,8 +1577,12 @@
 
   $("#toggleStudentGpsBtn")?.addEventListener("click", toggleStudentGps);
 
+  $("#addPickupPointBtn")?.addEventListener("click", enterAddOrEditPickupMode);
+  $("#editPickupBtn")?.addEventListener("click", enterAddOrEditPickupMode);
+  $("#deletePickupBtn")?.addEventListener("click", deletePickup);
   $("#resetPinBtn")?.addEventListener("click", resetPickupPin);
   $("#savePickupBtn")?.addEventListener("click", savePickup);
+  $("#cancelPickupBtn")?.addEventListener("click", cancelPickupMode);
 
   window.addEventListener("wimb:data-updated", (event) => {
     const key = event.detail?.key;
@@ -1457,16 +1613,15 @@
   window.addEventListener("beforeunload", releaseCurrentLock);
   window.addEventListener("pagehide", releaseCurrentLock);
 
- async function init() {
-  localStorage.removeItem(DB_KEYS.session);
-
-  currentUser = null;
-  refreshAppData();
-  setupNavigation();
-
-  show($("#appScreen"), false);
-  show($("#loginScreen"), true);
-}
+  async function init() {
+    localStorage.removeItem(DB_KEYS.session);
+    currentUser = null;
+    refreshAppData();
+    getActivePickups();
+    setupNavigation();
+    show($("#appScreen"), false);
+    show($("#loginScreen"), true);
+  }
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);

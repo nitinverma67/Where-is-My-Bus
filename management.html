@@ -3,92 +3,86 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  
-  <title>Management Portal</title>
+
+  <title>Management Portal — Where Is My Bus?</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="management.css">
-  <link rel="stylesheet" href="config.js">
 </head>
 <body>
 
-  
-<!-- LOGIN -->
-<section id="loginScreen" class="login-screen">
+  <!-- LOGIN -->
+  <section id="loginScreen" class="login-screen">
+    <div class="login-card">
 
-  <div class="login-card">
+      <!-- LEFT WELCOME SECTION -->
+      <div class="login-welcome">
+        <h1>Welcome<br>Back</h1>
+        <p>
+          Manage your bus routes, drivers, schedules and live
+          fleet information from one place.
+        </p>
+      </div>
 
-    <!-- LEFT WELCOME SECTION -->
-    <div class="login-welcome">
-      <h1>Welcome<br>Back</h1>
-      <p>
-        Manage your bus routes, drivers, schedules and live
-        fleet information from one place.
-      </p>
-    </div>
+      <!-- RIGHT LOGIN SECTION -->
+      <div class="login-form-panel">
+        <h2>Login</h2>
 
-    <!-- RIGHT LOGIN SECTION -->
-    <div class="login-form-panel">
+        <form id="loginForm">
+          <div class="field">
+            <label for="managerUsername">Username</label>
+            <input
+              id="managerUsername"
+              required
+              autocomplete="username"
+              placeholder="Enter username"
+            >
+          </div>
 
-      <h2>Login</h2>
-      
+          <div class="field">
+            <label for="managerPassword">Password</label>
+            <div class="password-wrap">
+              <input
+                id="managerPassword"
+                type="password"
+                required
+                autocomplete="current-password"
+                placeholder="Enter password"
+              >
+              <button type="button" class="password-eye" id="toggleManagerPassword" aria-label="Show password" aria-pressed="false">👁</button>
+            </div>
+          </div>
 
-      <form id="loginForm">
+          <div class="remember-row">
+            <label>
+              <input type="checkbox" id="managerRememberMe">
+              Remember me
+            </label>
+          </div>
 
-        <div class="field">
-          <label for="managerUsername">Username</label>
-          <input
-            id="managerUsername"
-            required
-            autocomplete="username"
-            placeholder="Enter username"
+          <p id="loginError" class="login-error" role="alert"></p>
+
+          <button
+            class="primary-btn full-btn"
+            type="submit"
+            id="loginSubmitBtn"
           >
+            Login
+          </button>
+        </form>
+
+        <div class="login-back-row">
+          <a href="index.html" class="back-portal-link">
+            ← Back to portals
+          </a>
         </div>
-
-        <div class="field">
-          <label for="managerPassword">Password</label>
-          <input
-            id="managerPassword"
-            type="password"
-            required
-            autocomplete="current-password"
-            placeholder="Enter password"
-          >
-        </div>
-         <div class="remember-row">
-    <label>
-        <input type="checkbox" id="managerRememberMe">
-         Remember me
-    </label>
-</div>
-        
-
-        <p id="loginError" class="login-error" role="alert"></p>
-       
-
-        <button
-          class="primary-btn full-btn"
-          type="submit"
-          id="loginSubmitBtn"
-        >
-          Login
-        </button>
-
-      </form>
-
-      <div class="login-back-row">
-        <a href="index.html" class="back-portal-link">
-          ← Back to portals
-        </a>
       </div>
 
     </div>
-  </div>
-</section>
-
+  </section>
 
   <!-- MANAGEMENT APPLICATION -->
   <div id="managementApp" class="app-shell hidden">
@@ -96,7 +90,6 @@
     <!-- CLEAN 2-OPTION HEADER -->
     <header class="topbar">
       <div class="topbar-title">
-       
         <strong id="managerName">Management</strong>
       </div>
 
@@ -134,14 +127,15 @@
         <!-- ALL BUSES LIVE LOCATION MAP -->
         <section class="panel map-panel">
           <div class="panel-heading">
-            
-            <button id="fitAllBusesBtn" class="secondary-btn" type="button">Fit All Buses</button>
+            <div>
+              <h2>Live Fleet Map</h2>
+            </div>
           </div>
 
           <div class="live-fleet-bar">
             <div class="fleet-summary-row">
-              <span class="fleet-pill" id="liveFleetPill">0 Active Buses</span>
-              
+              <span class="fleet-pill" id="liveFleetPill">0 Live Buses</span>
+              <span class="fleet-summary-note" id="liveFleetStatus">Checking active buses...</span>
             </div>
             <div id="liveBusChips" class="fleet-bus-chips"></div>
           </div>
@@ -168,7 +162,6 @@
 
       </section>
 
-
       <!-- MANAGE PAGE -->
       <section id="managePage" class="page-view">
 
@@ -177,7 +170,6 @@
           <div class="panel-heading">
             <div>
               <h2>Message Alerts</h2>
-              
             </div>
           </div>
 
@@ -223,7 +215,6 @@
           <div class="panel-heading">
             <div>
               <h2>Route Management</h2>
-              
             </div>
           </div>
 
@@ -366,7 +357,7 @@
                 </div>
               </div>
 
-              <!-- TAB 4: STOPS (SEQUENCE ORDER, NAME, TIME — NO LAT/LNG) -->
+              <!-- TAB 4: STOPS -->
               <div id="stopsTab" class="editor-tab-panel">
                 <div class="tab-header-row">
                   <h3>Route Stops</h3>
@@ -388,7 +379,6 @@
         <section class="panel logout-panel">
           <div>
             <h2>Session</h2>
-            
           </div>
           <button id="logoutBtn" class="danger-outline-btn" type="button">Log out</button>
         </section>
@@ -400,11 +390,10 @@
 
   <script src="config.js?v=4"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
- 
-  
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
   <script src="firebase.js"></script>
   <script src="cloud-sync.js"></script>
   <script src="data.js"></script>

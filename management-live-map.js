@@ -46,18 +46,18 @@
     const drivers = Array.isArray(appData.drivers) ? appData.drivers : [];
 
     const normalizedKey = normalizeBusId(busKey);
-    const bus = buses.find(b =>
+    const bus = buses.find((b) =>
       normalizeBusId(b.busNumber) === normalizedKey ||
       normalizeBusId(b.id) === normalizedKey ||
       String(b.assignedRouteId) === String(busKey)
     ) || null;
 
     const route = bus
-      ? routes.find(r => String(r.id) === String(bus.assignedRouteId) || String(r.assignedBusId) === String(bus.id))
-      : routes.find(r => String(r.id) === String(busKey));
+      ? routes.find((r) => String(r.id) === String(bus.assignedRouteId) || String(r.assignedBusId) === String(bus.id))
+      : routes.find((r) => String(r.id) === String(busKey));
 
     const driver = bus
-      ? drivers.find(d => String(d.id) === String(bus.assignedDriverId))
+      ? drivers.find((d) => String(d.id) === String(bus.assignedDriverId))
       : null;
 
     return { bus, route, driver };
@@ -108,7 +108,6 @@
 
       const ageMs = now - updatedAt;
       const isFresh = updatedAt > 0 && ageMs <= STALE_THRESHOLD_MS;
-      // Show active buses that have reported recently (within 5 minutes) with live vs stale indicator
       if (updatedAt > 0 && ageMs > 300000) return;
 
       const busId = normalizeBusId(item.busId || key);
@@ -132,12 +131,11 @@
         isLive: isFresh,
         ageText: ageText,
         infoHtml:
-          '<div style="font-family:Inter,Arial,sans-serif;font-size:12px;line-height:1.55;">' +
+          '<div style="font-family:Plus Jakarta Sans,Arial,sans-serif;font-size:12px;line-height:1.55;">' +
           "<strong>" + escapeHtml(label) + "</strong> (" + (isFresh ? "Live" : "Stale") + ")<br>" +
           "Route: " + escapeHtml(routeLabel) + "<br>" +
           "Driver: " + escapeHtml(driverName) + "<br>" +
-          "Speed: " + escapeHtml(speedKmh) +
-          (Number.isFinite(Number(item.accuracy)) ? " · ±" + Math.round(Number(item.accuracy)) + " m" : "") + "<br>" +
+          "Speed: " + escapeHtml(speedKmh) + "<br>" +
           "Updated: " + escapeHtml(ageText) +
           "</div>"
       });
@@ -151,7 +149,7 @@
     const status = document.getElementById("liveFleetStatus");
     const chips = document.getElementById("liveBusChips");
 
-    const liveCount = items.filter(i => i.isLive).length;
+    const liveCount = items.filter((i) => i.isLive).length;
     if (pill) {
       pill.textContent = `${liveCount} Live Bus${liveCount === 1 ? "" : "es"}`;
       pill.className = "fleet-pill" + (liveCount > 0 ? " live" : "");
@@ -164,7 +162,7 @@
     }
 
     if (chips) {
-      chips.innerHTML = items.map(item => `
+      chips.innerHTML = items.map((item) => `
         <button type="button" class="fleet-chip${item.isLive ? "" : " stale"}" data-focus-bus="${escapeHtml(item.key)}">
           <span class="dot"></span>
           ${escapeHtml(item.label)} (${escapeHtml(item.ageText)})
@@ -191,7 +189,7 @@
     const appData = getAppData();
     const buses = Array.isArray(appData.buses) ? appData.buses : [];
 
-    buses.forEach(bus => {
+    buses.forEach((bus) => {
       const busId = normalizeBusId(bus.busNumber || bus.id);
       if (!busId || perBusRefs.has(busId)) return;
 
@@ -214,7 +212,6 @@
     if (rootListenerAttached) return;
     rootListenerAttached = true;
 
-    // Seed from dual-channel local sync immediately
     if (window.WIMBLiveSync) {
       const localAll = window.WIMBLiveSync.readAll();
       Object.entries(localAll).forEach(([k, v]) => mergeLocationRecord(k, v));
@@ -229,21 +226,16 @@
         await window.ensureFirebaseAuth();
       }
 
-      // Attach per-bus listeners proactively (database.rules.json scopes .read to $busId)
       attachPerBusListeners();
 
-      // Also attach root listener in case rules allow root reads for custom Bus IDs
       const liveRef = window.database.ref("liveLocations");
       liveRef.on("value", (snapshot) => {
         const val = snapshot.val() || {};
         Object.entries(val).forEach(([k, v]) => mergeLocationRecord(k, v));
         render(false);
-      }, () => {
-        // Expected when rules only allow per-bus $busId reads; per-bus listeners are already attached.
-      });
+      }, () => {});
     }
 
-    // Periodically refresh stale indicators every 5 seconds
     setInterval(() => {
       if (Object.keys(lastLocations).length) {
         render(false);

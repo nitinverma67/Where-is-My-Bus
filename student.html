@@ -3,8 +3,6 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  
-
   <title>Student Portal</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,7 +14,6 @@
 
 <body>
 
-  
 <!-- LOGIN SCREEN -->
 <div id="loginScreen" class="login-shell">
   <section class="login-card">
@@ -135,8 +132,7 @@
         <section class="panel map-panel">
           <div class="panel-heading">
             <div>
-              <h2>Live Bus Map &amp; Pickup Point</h2>
-             
+              <h2>Live Bus Map &amp; Route View</h2>
             </div>
             <span class="tracker-pill offline" id="liveBusPill">Offline</span>
           </div>
@@ -150,11 +146,6 @@
                 autocomplete="off"
               >
               <button id="trackBusBtn" class="btn primary" type="submit">Track Bus</button>
-              <button id="toggleStudentGpsBtn" class="btn violet-btn" type="button">Share My Location</button>
-              <label class="follow-toggle">
-                <input id="followBusToggle" type="checkbox" checked>
-                <span>Follow bus</span>
-              </label>
             </form>
 
             <div id="studentActiveBusChips" class="live-active-buses hidden"></div>
@@ -162,42 +153,39 @@
             <p class="live-tracker-msg" id="liveBusMessage">
               Select a route or enter a Bus ID to track live GPS updates.
             </p>
-
-            <div class="live-telemetry-row">
-              <div class="telemetry-chip">
-                <small>Last Update</small>
-                <b id="liveBusAge">--</b>
-              </div>
-              
-              <div class="telemetry-chip">
-                <small>Speed</small>
-                <b id="liveBusSpeed">--</b>
-              </div>
-              <div class="telemetry-chip purple-highlight">
-                <small>Distance to Bus (Google Maps)</small>
-                <b id="busStudentDistance">--</b>
-              </div>
-              <div class="telemetry-chip">
-                <small>My Live Location</small>
-                <b id="studentGpsStatus">Off</b>
-              </div>
-            </div>
           </div>
 
           <div id="studentMap" class="map"></div>
 
-          <!-- EMBEDDED PICKUP POINT CONTROLS ON THE SAME MAP -->
-          <div class="pickup-inline-bar">
-            <div class="pickup-inline-info">
-              <strong>Pickup Point Request</strong>
-              <span id="myPickup" class="muted">Click along your route on the map above to place your pickup pin.</span>
+          <div class="live-telemetry-row live-telemetry-below-map">
+            <div class="telemetry-chip"><small>Last Update</small><b id="liveBusAge">--</b></div>
+            <div class="telemetry-chip"><small>Speed</small><b id="liveBusSpeed">--</b></div>
+            <div class="telemetry-chip purple-highlight"><small>Distance to Bus</small><b id="busStudentDistance">--</b></div>
+            <div class="telemetry-chip"><small>My Live Location</small><b id="studentGpsStatus">Off</b></div>
+            <button id="toggleStudentGpsBtn" class="btn violet-btn" type="button">Start My Live Location</button>
+          </div>
+
+          <!-- COMPACT PICKUP POINT ACTIONS BELOW MAP -->
+          <div class="pickup-actions-bar" id="pickupActionsBar">
+            <button id="addPickupPointBtn" class="btn primary" type="button">+ Add Pickup Point</button>
+
+            <div id="pickupSavedBadge" class="pickup-saved-chip hidden">
+              <span id="myPickup">Pickup Point Active</span>
             </div>
-            <div class="pickup-inline-actions">
-              <button id="resetPinBtn" class="btn light" type="button">Reset Pin</button>
+
+            <div id="pickupSavedActions" class="pickup-compact-btns hidden">
+              <button id="editPickupBtn" class="btn light" type="button">Edit</button>
+              <button id="deletePickupBtn" class="btn danger-outline" type="button">Delete</button>
+            </div>
+
+            <div id="pickupEditControls" class="pickup-compact-btns hidden">
+              <span class="pickup-hint-text" id="pickupHintText">Tap on your route on the map to set pickup point.</span>
               <button id="savePickupBtn" class="btn primary" type="button">Save Pickup Point</button>
+              <button id="resetPinBtn" class="btn light" type="button">Snap to Route</button>
+              <button id="cancelPickupBtn" class="btn light" type="button">Cancel</button>
             </div>
           </div>
-          <p id="pickupMessage" class="form-message" role="status"></p>
+          <p id="pickupMessage" class="form-message hidden" role="status"></p>
         </section>
 
 
@@ -254,7 +242,6 @@
           <div class="panel-heading">
             <div>
               <h2>Change Route &amp; Search Intermediate Stop</h2>
-              
             </div>
             <button id="toggleAllRoutesBtn" class="btn light" type="button">Show All Routes</button>
           </div>
@@ -262,19 +249,20 @@
           <div id="currentRouteManageCard" class="current-route-manage-box"></div>
 
           <div class="route-manage-controls">
-            <label class="field-block">
-              
+            <label class="field-block" for="studentRouteSelect">
+              <span class="field-label">Choose Route</span>
               <select id="studentRouteSelect">
                 <option value="">-- Select a route --</option>
               </select>
             </label>
 
-            <label class="field-block">
-             
+            <label class="field-block" for="routeSearch">
+              <span class="field-label">Search Bus or Stop</span>
               <div class="search-row">
                 <input
                   id="routeSearch"
-                  placeholder="Type a stop name (e.g. Karond, Lalghati, Piplani, Misrod)"
+                  type="text"
+                  placeholder="Type bus number or stop name (e.g. Karond, Lalghati, Piplani)"
                 >
                 <button id="clearSearch" class="btn light" type="button">Clear</button>
               </div>
@@ -322,7 +310,6 @@
           <section class="panel logout-panel">
             <div>
               <h2>Session</h2>
-             
             </div>
             <button id="logoutBtn" class="btn danger-outline" type="button">
               Log out
